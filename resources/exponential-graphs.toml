@@ -1,0 +1,47 @@
+topic = "Graphs of exponential functions and their transformations"
+checked = "2026-12-03"
+
+[[item]]
+title = "Transformations of functions"
+creator = "Khan Academy (Algebra 2)"
+kind = "course"
+length = ""
+url = "https://www.khanacademy.org/math/algebra2/x2ec2f6f830c9fb89:transformations"
+why = "Shifting, reflecting and scaling graphs, including transformed exponentials, with graded practice"
+anchor = "Graphing Transformations of Exponential Functions"
+
+[[item]]
+title = "Graphs of Exponential Functions (Precalculus - College Algebra 52)"
+creator = "Professor Leonard"
+kind = "video"
+length = "24 min"
+url = "https://www.youtube.com/watch?v=2w14jBb0e9Q"
+why = "bˣ for bases above and below 1: intercept, horizontal asymptote, domain and range"
+anchor = "Graphing Exponential Functions"
+
+[[item]]
+title = "Graphing Exponential Functions with Transformations (Precalculus -College Algebra 53)"
+creator = "Professor Leonard"
+kind = "video"
+length = "38 min"
+url = "https://www.youtube.com/watch?v=uycM-AzUDQ4"
+why = "Sequel to College Algebra 52: sketching a·bˣ⁻ʰ + k, tracking asymptote and intercept"
+anchor = "Graphing Transformations of Exponential Functions"
+
+[[item]]
+title = "Growth Rate and Log Graphs"
+creator = "Gilbert Strang, MIT OpenCourseWare (Highlights of Calculus)"
+kind = "lecture"
+length = "33 min"
+url = "https://ocw.mit.edu/courses/res-18-005-highlights-of-calculus-spring-2010/resources/growth-rate-and-log-graphs/"
+why = "Growth rates of powers, exponentials and factorials; exponentials as straight lines on log-scale axes"
+anchor = "Graphing Exponential Functions"
+
+[[item]]
+title = "Exponential Function Reference"
+creator = "Math is Fun"
+kind = "interactive"
+length = ""
+url = "https://www.mathsisfun.com/sets/function-exponential.html"
+why = "aˣ graph with a slider for the base; domain, range and link to logarithms"
+anchor = "Graphing Exponential Functions"

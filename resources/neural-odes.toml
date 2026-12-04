@@ -1,0 +1,42 @@
+topic = "Neural ODEs and continuous normalizing flows"
+checked = "2026-12-03"
+
+[[item]]
+title = "Neural Ordinary Differential Equations"
+creator = "Ricky T. Q. Chen, Yulia Rubanova, Jesse Bettencourt, David Duvenaud"
+kind = "paper"
+length = ""
+url = "https://arxiv.org/abs/1806.07366"
+why = "Network depth as continuous time; introduces continuous normalizing flows and instantaneous change of variables"
+
+[[item]]
+title = "Chapter 3: Neural Ordinary Differential Equations"
+creator = "Deep Implicit Layers NeurIPS 2020 tutorial (Zico Kolter, David Duvenaud, Matt Johnson)"
+kind = "notebook"
+length = ""
+url = "https://implicit-layers-tutorial.org/neural_odes/"
+why = "Neural ODE built from scratch with an ODE solver as a layer, in Colab"
+
+[[item]]
+title = "Neural ODEs (NODEs) [Physics Informed Machine Learning]"
+creator = "Steve Brunton"
+kind = "video"
+length = "25 min"
+url = "https://www.youtube.com/watch?v=nJphsM4obOk"
+why = "ResNets as Euler steps of an ODE; the adjoint method for training"
+
+[[item]]
+title = "On Neural Differential Equations"
+creator = "Patrick Kidger (PhD thesis, University of Oxford)"
+kind = "paper"
+length = ""
+url = "https://arxiv.org/abs/2202.02435"
+why = "Oxford PhD thesis: neural ODEs, CNFs, solvers and backpropagation through solvers in one notation"
+
+[[item]]
+title = "Continuous Normalizing Flow tutorial: training ODE generative models using maximum likelihood"
+creator = "TorchCFM (Alexander Tong et al.)"
+kind = "notebook"
+length = ""
+url = "https://github.com/atong01/conditional-flow-matching/blob/main/examples/2D_tutorials/Maximum_likelihood_CNF_tutorial.ipynb"
+why = "PyTorch 2D CNF trained by maximum likelihood; the trace term that flow matching avoids"

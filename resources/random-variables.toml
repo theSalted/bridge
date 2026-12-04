@@ -1,0 +1,42 @@
+topic = "Random variables, expectation and variance"
+checked = "2026-12-03"
+
+[[item]]
+title = "Lecture 9: Expectation, Indicator Random Variables, Linearity | Statistics 110"
+creator = "Harvard University (Joe Blitzstein)"
+kind = "lecture"
+length = "50 min"
+url = "https://www.youtube.com/watch?v=LX2q356N2rU"
+why = "Stat 110 Lecture 9: expectation, linearity of expectation, indicator random variables"
+
+[[item]]
+title = "Lecture 8: Random Variables and Their Distributions | Statistics 110"
+creator = "Harvard University (Joe Blitzstein)"
+kind = "lecture"
+length = "50 min"
+url = "https://www.youtube.com/watch?v=k2BB0p8byGA"
+why = "Stat 110 Lecture 8: random variable as a function on outcomes, versus its distribution"
+
+[[item]]
+title = "Seeing Theory - Basic Probability"
+creator = "Seeing Theory (Daniel Kunin et al., Brown University)"
+kind = "interactive"
+length = ""
+url = "https://seeing-theory.brown.edu/basic-probability/index.html"
+why = "Repeated-sampling simulations: running average converging to expectation, spread to variance"
+
+[[item]]
+title = "Introduction to Probability"
+creator = "Joseph K. Blitzstein and Jessica Hwang (free PDF)"
+kind = "article"
+length = ""
+url = "https://probabilitybook.net/"
+why = "Chapters 3 to 5: random variables, expectation and variance, with worked problems"
+
+[[item]]
+title = "Expected Values, Main Ideas!!!"
+creator = "StatQuest with Josh Starmer"
+kind = "video"
+length = "14 min"
+url = "https://www.youtube.com/watch?v=KLs_7b7SKi4"
+why = "Expected value as a long-run average, introduced before the formula"

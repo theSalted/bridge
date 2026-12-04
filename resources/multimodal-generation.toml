@@ -1,0 +1,42 @@
+topic = "Flow matching at scale: image and video models"
+checked = "2026-12-03"
+
+[[item]]
+title = "Scaling Rectified Flow Transformers for High-Resolution Image Synthesis"
+creator = "Patrick Esser, Sumith Kulal, Andreas Blattmann, Robin Rombach, et al. (Stability AI)"
+kind = "paper"
+length = ""
+url = "https://arxiv.org/abs/2403.03206"
+why = "Stable Diffusion 3: latent rectified flow, timestep sampling choices, MM-DiT text-image transformer"
+
+[[item]]
+title = "MIT 6.S184: Flow Matching and Diffusion Models - Lecture 04 - Latent Spaces, Neural networks (2026)"
+creator = "MIT 6.S184 (Peter Holderrieth)"
+kind = "lecture"
+length = "1 h 21 min"
+url = "https://www.youtube.com/watch?v=g0MB1CCBmsI"
+why = "MIT 6.S184 Lecture 4: autoencoder latent spaces and transformer architectures of large flow models"
+
+[[item]]
+title = "Movie Gen: A Cast of Media Foundation Models"
+creator = "The Movie Gen team (Meta)"
+kind = "paper"
+length = ""
+url = "https://arxiv.org/abs/2410.13720"
+why = "Training details of Meta's flow matching transformers for video (30B parameters) and audio"
+
+[[item]]
+title = "FLUX.1 Kontext: Flow Matching for In-Context Image Generation and Editing in Latent Space"
+creator = "Black Forest Labs"
+kind = "paper"
+length = ""
+url = "https://arxiv.org/abs/2506.15742"
+why = "FLUX.1 architecture; latent flow matching extended to image editing by conditioning on context images"
+
+[[item]]
+title = "Generative modelling in latent space – Sander Dieleman"
+creator = "Sander Dieleman (Google DeepMind)"
+kind = "article"
+length = ""
+url = "https://sander.ai/2025/04/15/latents.html"
+why = "Why large image and video models generate in a learned latent space; design trade-offs"

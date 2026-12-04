@@ -1,0 +1,42 @@
+topic = "Partial derivatives and the gradient"
+checked = "2026-12-03"
+
+[[item]]
+title = "Lec 8: Level curves; partial derivatives; tangent plane | MIT 18.02 Multivariable Calculus, Fall 07"
+creator = "MIT OpenCourseWare (Denis Auroux)"
+kind = "lecture"
+length = "46 min"
+url = "https://www.youtube.com/watch?v=dK3NEf13nPc"
+why = "MIT 18.02 Lecture 8: functions of two variables, contour plots, partial derivatives, tangent plane"
+
+[[item]]
+title = "Lec 12: Gradient; directional derivative; tangent plane | MIT 18.02 Multivariable Calculus, Fall 07"
+creator = "MIT OpenCourseWare (Denis Auroux)"
+kind = "lecture"
+length = "50 min"
+url = "https://www.youtube.com/watch?v=2XraaWefBd8"
+why = "MIT 18.02 Lecture 12: gradient, proof it is perpendicular to level curves, directional derivatives"
+
+[[item]]
+title = "Partial derivatives, introduction"
+creator = "Khan Academy (Grant Sanderson)"
+kind = "video"
+length = "11 min"
+url = "https://www.youtube.com/watch?v=AXqhWeUEtQU"
+why = "Introduction to partial derivatives: varying one input while holding the others fixed"
+
+[[item]]
+title = "Why the gradient is the direction of steepest ascent"
+creator = "Khan Academy (Grant Sanderson)"
+kind = "video"
+length = "11 min"
+url = "https://www.youtube.com/watch?v=TEB2z7ZlRAw"
+why = "Gradient as steepest-ascent direction, shown via the dot product; basis of gradient descent"
+
+[[item]]
+title = "Calculus III - Partial Derivatives"
+creator = "Paul's Online Math Notes (Paul Dawkins, Lamar University)"
+kind = "article"
+length = ""
+url = "https://tutorial.math.lamar.edu/Classes/CalcIII/PartialDerivatives.aspx"
+why = "Partial derivatives: notation and worked computations, the basis of ML gradients"

@@ -1,0 +1,42 @@
+topic = "Rectified flow, optimal transport and straight paths"
+checked = "2026-12-03"
+
+[[item]]
+title = "Rectified Flow: Straight is Fast"
+creator = "Qiang Liu, Runlong Liao, Bo Liu, Xixi Hu (Let us Flow Together, UT Austin)"
+kind = "article"
+length = ""
+url = "https://rectifiedflow.github.io/blog/2024/intro/"
+why = "Straight-line interpolation, why straight paths need few Euler steps, and reflow, by the authors"
+
+[[item]]
+title = "Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow"
+creator = "Xingchao Liu, Chengyue Gong, Qiang Liu"
+kind = "paper"
+length = ""
+url = "https://arxiv.org/abs/2209.03003"
+why = "Introduces rectified flow and reflow, with proof that reflow does not increase transport cost"
+
+[[item]]
+title = "Monte Carlo Seminar| Qiang Liu| Rectified Flow"
+creator = "Monte Carlo Seminar (talk by Qiang Liu)"
+kind = "video"
+length = "38 min"
+url = "https://www.youtube.com/watch?v=r5KKwUIVZtw"
+why = "Seminar talk: rectified flow, its link to optimal transport, and straightening"
+
+[[item]]
+title = "Computational Optimal Transport"
+creator = "Gabriel Peyré and Marco Cuturi"
+kind = "paper"
+length = ""
+url = "https://arxiv.org/abs/1803.00567"
+why = "Free book-length survey of optimal transport, from Monge and Kantorovich to Sinkhorn"
+
+[[item]]
+title = "The unreasonable positive performance of minibatch optimal transport"
+creator = "TorchCFM (Alexander Tong et al.)"
+kind = "notebook"
+length = ""
+url = "https://github.com/atong01/conditional-flow-matching/blob/main/examples/2D_tutorials/The_unreasonable_performance_of_minibatch_OT.ipynb"
+why = "PyTorch comparison of independent, minibatch-OT and entropic-OT couplings; OT pairing straightens the flow"

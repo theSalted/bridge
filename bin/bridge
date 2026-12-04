@@ -1,0 +1,412 @@
+#!/usr/bin/env python3
+"""Bridge: manage a learner's loose-leaf binder.
+
+    bin/bridge new <name>          create projects/<name> as its own git repo
+    bin/bridge build <project>     check every sheet; build PDFs and the update
+    bin/bridge printed <project>   record the built update as printed and filed
+
+Sheets live at units/<unit>-<slug>/<sheet>.typ, giving sheet IDs like 2-2 or
+2.5-1: both parts positive decimals, sorted numerically. binder.json records
+what is in the learner's physical binder. build compares the sources with it
+and produces only the new and changed sheets (build/update.pdf) plus filing
+instructions (build/filing.txt). After the learner prints and files them,
+`printed` updates binder.json and commits it.
+
+build fails if:
+  - a folder or file name is not a valid unit or sheet name
+  - the Path in bridge.md and the unit folders disagree
+  - a see("<sheet-id>") points at no sheet
+  - a sheet runs past its back page
+  - an excerpt or exercise cites a source that is missing from sources/, has
+    no open license, lacks a locator, or changes a no-derivatives text
+update.pdf is only produced when every sheet in it is committed, so each
+printed sheet carries a revision that `git show` can resolve.
+
+build writes each unit's contents sheet (the one that calls #contents) from
+the unit's section titles, so the table always matches the sheets.
+
+build also measures how much of each page is used (from the rendered ink) and
+lists pages that end more than a quarter empty where a printed book would not:
+anywhere except the end of a section or of a unit.
+"""
+
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+import sys
+from decimal import Decimal
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+NUM = r"(?:[1-9][0-9]*(?:\.[0-9]*[1-9])?|0\.[0-9]*[1-9])"
+SLUG = r"[a-z0-9]+(?:-[a-z0-9]+)*"
+UNIT_SLUG = r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*"
+UNIT_DIR = re.compile(rf"({NUM})-({UNIT_SLUG})")
+SHEET_FILE = re.compile(rf"({NUM})\.typ")
+PATH_ENTRY = re.compile(rf"^- `(?:({NUM})-)?({UNIT_SLUG})`", re.M)
+
+QUERY = (
+    "(refs: query(<bridge-ref>).map(m => m.value),"
+    " starts: query(<bridge-sheet>).map(m => (id: m.value.id, page: m.location().page())),"
+    " ends: query(<bridge-sheet-end>).map(m => (id: m.value, page: m.location().page())),"
+    " excerpts: query(<bridge-excerpt>).map(m => m.value + (page: m.location().page())))"
+)
+
+
+def fail(msg):
+    sys.exit(f"bridge: {msg}")
+
+
+def run(*cmd):
+    return subprocess.run(cmd, capture_output=True, text=True)
+
+
+def typst(*args):
+    r = run("typst", *args, "--root", str(ROOT))
+    if r.returncode != 0:
+        fail(f"typst {args[0]} failed:\n{r.stderr}")
+    return r.stdout
+
+
+def sort_key(sheet_id):
+    unit, num = sheet_id.split("-")
+    return (Decimal(unit), Decimal(num))
+
+
+class Sheet:
+    def __init__(self, unit, slug, num, path):
+        self.unit, self.slug, self.path = unit, slug, path
+        self.id = f"{unit}-{num}"
+        self.hash = hashlib.sha256(path.read_bytes()).hexdigest()[:12]
+
+
+# ---------------------------------------------------------------- project state
+
+
+def project_dir(arg):
+    project = Path(arg).resolve()
+    if ROOT not in project.parents:
+        fail(f"{project} must live inside {ROOT}")
+    if not (project / "bridge.md").exists():
+        fail(f"{project} has no bridge.md")
+    return project
+
+
+def collect(project):
+    units_dir = project / "units"
+    if not units_dir.is_dir():
+        return []
+    sheets, numbers, slugs = [], set(), set()
+    for d in sorted(units_dir.iterdir()):
+        if d.name.startswith("."):
+            continue
+        m = UNIT_DIR.fullmatch(d.name)
+        if not d.is_dir() or not m:
+            fail(f"units/{d.name}: expected a folder named <number>-<slug>, e.g. 2.5-matrix-shapes")
+        unit, slug = m.groups()
+        if unit in numbers or slug in slugs:
+            fail(f"units/{d.name}: unit number {unit} or slug {slug} is already used")
+        numbers.add(unit)
+        slugs.add(slug)
+        files = sorted(d.glob("*.typ"))
+        if not files:
+            fail(f"units/{d.name} has no sheets")
+        for f in files:
+            m2 = SHEET_FILE.fullmatch(f.name)
+            if not m2:
+                fail(f"units/{d.name}/{f.name}: expected a sheet named <number>.typ, e.g. 2.5.typ")
+            sheets.append(Sheet(unit, slug, m2.group(1), f))
+    return sorted(sheets, key=lambda s: sort_key(s.id))
+
+
+def check_path(project, sheets):
+    parts = (project / "bridge.md").read_text().split("\n## Path", 1)
+    if len(parts) != 2:
+        fail("bridge.md has no '## Path' section")
+    listed = [f"{u}-{s}" for u, s in PATH_ENTRY.findall(parts[1]) if u]
+    folders = sorted({f"{s.unit}-{s.slug}" for s in sheets}, key=lambda n: Decimal(n.split("-")[0]))
+    missing = [f for f in folders if f not in listed]
+    if missing:
+        fail(f"units missing from the Path in bridge.md: {', '.join(missing)}")
+    ghosts = [n for n in listed if n not in folders]
+    if ghosts:
+        fail(f"Path lists {', '.join(ghosts)} but there is no such folder; planned units are listed without a number")
+    if listed != folders:
+        fail("numbered units in the Path must appear in number order")
+
+
+def revision(project, path):
+    """The sheet's printed version: the commit of its last change, printed as
+    "ref <hash>". With the sheet ID, it lets the agent `git show` exactly the
+    page the learner holds. Uncommitted sheets are "dirty" and never go into
+    update.pdf."""
+    if run("git", "-C", str(project), "status", "--porcelain", "--", str(path)).stdout.strip():
+        return "dirty"
+    r = run("git", "-C", str(project), "log", "-1", "--format=%h", "--", str(path))
+    if r.returncode != 0:
+        return "untracked"
+    return r.stdout.strip() or "dirty"
+
+
+def load_ledger(project):
+    f = project / "binder.json"
+    return json.loads(f.read_text()) if f.exists() else {}
+
+
+def diff(sheets, ledger):
+    """Changes that turn the physical binder (ledger) into the sources, in binder order."""
+    current = {s.id: s for s in sheets}
+    changes, prev = [], None
+    for i in sorted(set(current) | set(ledger), key=sort_key):
+        if i not in current:
+            changes.append(("remove", i, None))
+            continue
+        if i not in ledger:
+            changes.append(("insert", i, prev))
+        elif ledger[i]["hash"] != current[i].hash:
+            changes.append(("replace", i, None))
+        prev = i
+    return changes
+
+
+def filing_text(changes):
+    lines = []
+    for action, i, prev in changes:
+        where = "" if action != "insert" else (f"after {prev}" if prev else "at the front")
+        lines.append(f"{action:<8} {i:<10} {where}".rstrip())
+    return "\n".join(lines)
+
+
+def write_sources(path, info):
+    """Bibliography of everything copied into the binder, and where it went."""
+    starts = sorted(info["starts"], key=lambda s: s["page"])
+    by_source = {}
+    for e in info["excerpts"]:
+        sheet = [s["id"] for s in starts if s["page"] <= e["page"]][-1]
+        by_source.setdefault(e["source"], (e, []))[1].append(f"{sheet}: {e['at']}")
+    lines = ["# Sources", ""]
+    for src, (e, uses) in sorted(by_source.items()):
+        lines.append(f"- {e['authors']}, *{e['title']}* ({e['edition']}). {e['license']}. `sources/{src}.toml`")
+        lines += [f"  - {u}" for u in uses]
+    path.write_text("\n".join(lines) + "\n")
+
+
+def page_fill(pdf):
+    """Fraction of the text block each page uses, from the ink."""
+    tmp = pdf.parent / "fill"
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir()
+    r = run("pdftoppm", "-gray", "-r", "24", str(pdf), str(tmp / "p"))
+    if r.returncode != 0:
+        fail(f"pdftoppm failed (brew install poppler):\n{r.stderr}")
+    fills = []
+    for f in sorted(tmp.glob("p-*.pgm"), key=lambda f: int(f.stem[2:])):
+        head, w_h, _, px = f.read_bytes().split(b"\n", 3)
+        w, h = map(int, w_h.split())
+        top, bottom = int(0.9 / 11 * h), int((11 - 1.1) / 11 * h)  # the page margins
+        last = top
+        for y in range(top, bottom):
+            if min(px[y * w + int(0.08 * w): y * w + int(0.92 * w)]) < 200:
+                last = y
+        fills.append((last - top) / (bottom - top))
+    shutil.rmtree(tmp)
+    return fills
+
+
+def starts_section(path):
+    """True if the sheet opens with a section title (a level-1 heading),
+    inside its first excerpt or before it."""
+    body = path.read_text().split("\n", 1)[1].lstrip()
+    body = re.sub(r"^#excerpt\([^\n]*\)\[\n", "", body)
+    body = re.sub(r"^#text\([^\n]*\n", "", body)  # the book's name above the title
+    return body.startswith("= ")
+
+
+def gaps(sheets, info, fills):
+    """Pages that end early inside a section."""
+    first = {st["id"]: st["page"] for st in info["starts"]}
+    last = {e["id"]: e["page"] for e in info["ends"]}
+    out = []
+    for k, s in enumerate(sheets):
+        a, b = first[s.id], last[s.id]
+        nxt = sheets[k + 1] if k + 1 < len(sheets) else None
+        if CONTENTS in s.path.read_text():
+            continue  # a contents sheet is as long as its table
+        for page in range(a, b + 1):
+            if fills[page - 1] >= 0.75:
+                continue
+            if page < b and "#pagebreak(" in s.path.read_text():
+                continue  # the front ends where a section ends
+            if page == b and (nxt is None or nxt.unit != s.unit or starts_section(nxt.path)):
+                continue  # end of a section or of the unit
+            out.append(f"{s.id} {'front' if page == a else 'back'} ({fills[page - 1]:.0%})")
+    return out
+
+
+CONTENTS = "#contents("
+
+
+def contents_call(unit_sheets):
+    """The #contents(...) call for a unit: one row per section title (a
+    level-1 heading) with its sheet and the source of the excerpt it opens."""
+    rows, sources = [], []
+    for s in unit_sheets:
+        text = s.path.read_text()
+        if CONTENTS in text:
+            continue
+        for sid in re.findall(r'#excerpt\("([^"]+)"|source: "([^"]+)"', text):
+            sid = sid[0] or sid[1]
+            if sid not in sources:
+                sources.append(sid)
+        src = None
+        mine = []  # this sheet's rows: [id, title, source]
+        in_math = False  # a line of aligned math may also start with "= "
+        for line in text.split("\n"):
+            m = re.search(r'#excerpt\("([^"]+)"|source: "([^"]+)"', line)
+            if m:
+                src = m.group(1) or m.group(2)
+                for r in mine:
+                    r[2] = r[2] or src  # a title before its first sourced block
+            m = re.match(r"= (.+)$", line)
+            if m and not in_math:
+                mine.append([s.id, m.group(1).strip(), src])
+            in_math ^= len(re.findall(r"(?<!\\)\$", line)) % 2 == 1
+        for i, t, x in mine:
+            rows.append(f'  ("{i}", [{t}], {f"{chr(34)}{x}{chr(34)}" if x else "none"}),')
+    listed = "".join(f'"{x}", ' for x in sources)
+    return CONTENTS + f"\n  sources: ({listed}),\n" + "\n".join(rows) + "\n)\n"
+
+
+def write_contents(sheets):
+    """Rewrite each unit's contents sheet (the one calling #contents) from
+    its sheets. Returns the IDs of the sheets that changed."""
+    changed = []
+    for unit in dict.fromkeys(s.unit for s in sheets):
+        mine = [s for s in sheets if s.unit == unit]
+        holders = [s for s in mine if CONTENTS in s.path.read_text()]
+        if not holders:
+            fail(f"unit {unit} has no contents sheet: give it a first sheet with its title and #contents()")
+        if len(holders) > 1:
+            fail(f"unit {unit} has more than one contents sheet: {', '.join(s.id for s in holders)}")
+        for s in holders:
+            text = s.path.read_text()
+            new = text[: text.index(CONTENTS)] + contents_call(mine)
+            if new != text:
+                s.path.write_text(new)
+                changed.append(s.id)
+    return changed
+
+
+def driver(sheets, revs):
+    lines = ['#import "/template/bridge.typ": *', "#show: binder"]
+    for s in sheets:
+        src = "/" + s.path.relative_to(ROOT).as_posix()
+        lines.append(f'#sheet("{s.id}", "{s.slug}", "{revs[s.id]}", include "{src}")')
+    return "\n".join(lines) + "\n"
+
+
+# ---------------------------------------------------------------- commands
+
+
+def new(name):
+    if not re.fullmatch(SLUG, name):
+        fail("project name must be a lowercase-hyphen slug")
+    d = ROOT / "projects" / name
+    if d.exists():
+        fail(f"{d} already exists")
+    (d / "units").mkdir(parents=True)
+    shutil.copy(ROOT / "template" / "project" / "bridge.md", d / "bridge.md")
+    (d / ".gitignore").write_text("build/\n.DS_Store\n")
+    for cmd in (["init", "-q"], ["add", "-A"], ["commit", "-q", "-m", f"Start project {name}"]):
+        r = run("git", "-C", str(d), *cmd)
+        if r.returncode != 0:
+            fail(f"git {cmd[0]} failed:\n{r.stderr}")
+    print(d)
+
+
+def build(project):
+    sheets = collect(project)
+    check_path(project, sheets)
+    updated = write_contents(sheets)
+    if updated:
+        print(f"contents rewritten on {', '.join(updated)}")
+        sheets = collect(project)
+    out = project / "build"
+    out.mkdir(exist_ok=True)
+    for name in ("binder.pdf", "solutions.pdf", "sources.md", "update.pdf", "filing.txt", "pending.json"):
+        (out / name).unlink(missing_ok=True)
+    if not sheets:
+        print("no sheets yet")
+        return
+
+    revs = {s.id: revision(project, s.path) for s in sheets}
+    binder_typ = out / "binder.typ"
+    binder_typ.write_text(driver(sheets, revs))
+    info = json.loads(typst("eval", QUERY, "--in", str(binder_typ)))
+
+    ids = {s.id for s in sheets}
+    dangling = sorted(set(r for r in info["refs"] if r not in ids), key=sort_key)
+    if dangling:
+        fail(f"see() points at no sheet: {', '.join(dangling)}")
+    ends = {e["id"]: e["page"] for e in info["ends"]}
+    for st in info["starts"]:
+        if ends[st["id"]] - st["page"] > 1:
+            fail(f"sheet {st['id']} runs past its back page; move the overflow to a new sheet numbered between it and the next")
+
+    write_sources(out / "sources.md", info)
+    typst("compile", str(binder_typ), str(out / "binder.pdf"))
+    typst("compile", str(binder_typ), str(out / "solutions.pdf"), "--input", "solutions=true")
+    print(f"built {len(sheets)} sheets → build/binder.pdf, build/solutions.pdf, build/sources.md")
+    fills = page_fill(out / "binder.pdf")
+    short = gaps(sheets, info, fills)
+    print(f"page fill: mean {sum(fills) / len(fills):.0%}"
+          + (f"; ending early inside a section: {', '.join(short)}" if short else ""))
+
+    changes = diff(sheets, load_ledger(project))
+    if not changes:
+        print("binder is up to date; nothing to print")
+        return
+    to_print = [s for s in sheets if any(a != "remove" and i == s.id for a, i, _ in changes)]
+    dirty = [s.id for s in to_print if revs[s.id] in ("dirty", "untracked")]
+    if dirty:
+        print(f"not committed: {', '.join(dirty)}. Commit, then build again to get update.pdf")
+        return
+    if to_print:
+        (out / "update.typ").write_text(driver(to_print, revs))
+        typst("compile", str(out / "update.typ"), str(out / "update.pdf"))
+    filing = filing_text(changes)
+    (out / "filing.txt").write_text(filing + "\n")
+    pending = {s.id: {"hash": s.hash, "rev": revs[s.id]} for s in sheets}
+    (out / "pending.json").write_text(json.dumps(pending, indent=2) + "\n")
+    print(f"update: {len(to_print)} sheet(s) to print → build/update.pdf\n\n{filing}")
+
+
+def printed(project):
+    pending_file = project / "build" / "pending.json"
+    if not pending_file.exists():
+        fail("nothing pending; run bin/bridge build first")
+    pending = json.loads(pending_file.read_text())
+    sheets = collect(project)
+    if {s.id: s.hash for s in sheets} != {i: v["hash"] for i, v in pending.items()}:
+        fail("sheets changed since the last build; build again and print the new update")
+    changes = diff(sheets, load_ledger(project))
+    (project / "binder.json").write_text(json.dumps(pending, indent=2) + "\n")
+    summary = "; ".join(f"{a} {i}" for a, i, _ in changes)
+    for cmd in (["add", "binder.json"], ["commit", "-q", "-m", f"binder: filed {summary}"]):
+        r = run("git", "-C", str(project), *cmd)
+        if r.returncode != 0:
+            fail(f"git {cmd[0]} failed:\n{r.stderr}")
+    pending_file.unlink()
+    print(f"binder.json updated and committed: {summary}")
+
+
+def main():
+    commands = {"new": new, "build": lambda p: build(project_dir(p)), "printed": lambda p: printed(project_dir(p))}
+    if len(sys.argv) != 3 or sys.argv[1] not in commands:
+        fail("usage: bin/bridge new <name> | build <project> | printed <project>")
+    commands[sys.argv[1]](sys.argv[2])
+
+
+main()

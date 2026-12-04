@@ -1,0 +1,42 @@
+topic = "Integrals"
+checked = "2026-12-03"
+
+[[item]]
+title = "Integration and the fundamental theorem of calculus | Chapter 8, Essence of calculus"
+creator = "3Blue1Brown (Grant Sanderson)"
+kind = "video"
+length = "21 min"
+url = "https://www.youtube.com/watch?v=rfG8ce4nNh0"
+why = "Integral built from thin rectangles; why area under a rate gives total change"
+
+[[item]]
+title = "Lec 18 | MIT 18.01 Single Variable Calculus, Fall 2007"
+creator = "MIT OpenCourseWare (David Jerison)"
+kind = "lecture"
+length = "47 min"
+url = "https://www.youtube.com/watch?v=hjZhPczMkL4"
+why = "MIT 18.01 Lecture 18: definite integral as a limit of Riemann sums"
+
+[[item]]
+title = "5.3 The Fundamental Theorem of Calculus - Calculus Volume 1 | OpenStax"
+creator = "OpenStax (Rice University), open textbook"
+kind = "article"
+length = ""
+url = "https://openstax.org/books/calculus-volume-1/pages/5-3-the-fundamental-theorem-of-calculus"
+why = "Both parts of the fundamental theorem of calculus, with proofs, examples and exercises"
+
+[[item]]
+title = "Calculus I - Substitution Rule for Indefinite Integrals"
+creator = "Paul's Online Math Notes (Paul Dawkins, Lamar University)"
+kind = "article"
+length = ""
+url = "https://tutorial.math.lamar.edu/Classes/CalcI/SubstitutionRuleIndefinite.aspx"
+why = "Worked u-substitutions, including how to choose u; the chain rule in reverse"
+
+[[item]]
+title = "What does area have to do with slope? | Chapter 9, Essence of calculus"
+creator = "3Blue1Brown (Grant Sanderson)"
+kind = "video"
+length = "13 min"
+url = "https://www.youtube.com/watch?v=FnJqaIESC2s"
+why = "Average value of a function; why integration and differentiation are inverse operations"

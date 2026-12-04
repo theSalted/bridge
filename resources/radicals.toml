@@ -1,0 +1,47 @@
+topic = "Radicals and rational exponents"
+checked = "2026-12-03"
+
+[[item]]
+title = "Rational exponents and radicals"
+creator = "Khan Academy (Algebra 2)"
+kind = "course"
+length = ""
+url = "https://www.khanacademy.org/math/algebra2/x2ec2f6f830c9fb89:exp"
+why = "Videos and graded practice: rational exponents, converting radical and exponent forms, solving equations"
+anchor = ""
+
+[[item]]
+title = "Triangle of Power"
+creator = "3Blue1Brown"
+kind = "video"
+length = "8 min"
+url = "https://www.youtube.com/watch?v=sULa9Lc4pck"
+why = "Powers, roots and logarithms as three questions about one relation xʸ = z"
+anchor = ""
+
+[[item]]
+title = "What happens when the power isn't a whole number? (Fractional Indices)"
+creator = "Eddie Woo"
+kind = "video"
+length = "11 min"
+url = "https://www.youtube.com/watch?v=vESd6sFUC7g"
+why = "Classroom derivation that x to the 1/2 equals √x from the index laws"
+anchor = "Using Rational Roots"
+
+[[item]]
+title = "Rational Exponents"
+creator = "Paul Dawkins, Paul's Online Math Notes"
+kind = "article"
+length = ""
+url = "https://tutorial.math.lamar.edu/Classes/Alg/RationalExponents.aspx"
+why = "Worked examples of rational exponents: order of root and power, and sign cases"
+anchor = "Using Rational Roots"
+
+[[item]]
+title = "Intermediate Algebra Lecture 10.2:  Rational Exponents; From Radicals (Roots) to  Rational Exponents"
+creator = "Professor Leonard"
+kind = "lecture"
+length = "141 min"
+url = "https://www.youtube.com/watch?v=p56S2R1a1GM"
+why = "Intermediate Algebra 10.2: converting between radicals and rational exponents, worked at the board"
+anchor = "Using Rational Roots"

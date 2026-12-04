@@ -1,0 +1,42 @@
+topic = "The derivative"
+checked = "2026-12-03"
+
+[[item]]
+title = "The paradox of the derivative | Chapter 2, Essence of calculus"
+creator = "3Blue1Brown (Grant Sanderson)"
+kind = "video"
+length = "17 min"
+url = "https://www.youtube.com/watch?v=9vKqVkMQHKk"
+why = "Difference quotient shrinking to a limit; meaning of instantaneous rate of change"
+
+[[item]]
+title = "Lec 1 | MIT 18.01 Single Variable Calculus, Fall 2007"
+creator = "MIT OpenCourseWare (David Jerison)"
+kind = "lecture"
+length = "52 min"
+url = "https://www.youtube.com/watch?v=7K1sB05pE0A"
+why = "MIT 18.01 Lecture 1: derivative as limit of secant slopes, with first examples"
+
+[[item]]
+title = "Derivative formulas through geometry | Chapter 3, Essence of calculus"
+creator = "3Blue1Brown (Grant Sanderson)"
+kind = "video"
+length = "18 min"
+url = "https://www.youtube.com/watch?v=S0_qX4VJhMQ"
+why = "Power, sine and cosine derivative rules derived from geometric pictures of small nudges"
+
+[[item]]
+title = "3.1 Defining the Derivative - Calculus Volume 1 | OpenStax"
+creator = "OpenStax (Rice University), open textbook"
+kind = "article"
+length = ""
+url = "https://openstax.org/books/calculus-volume-1/pages/3-1-defining-the-derivative"
+why = "Limit definition of the derivative, with worked examples and exercises with answers"
+
+[[item]]
+title = "Calculus I - The Definition of the Derivative"
+creator = "Paul's Online Math Notes (Paul Dawkins, Lamar University)"
+kind = "article"
+length = ""
+url = "https://tutorial.math.lamar.edu/Classes/CalcI/DefnOfDerivative.aspx"
+why = "Derivatives computed from the limit of the difference quotient, with every algebra step shown"

@@ -1,0 +1,10 @@
+title = "Wikipedia"
+short = "Wikipedia"
+authors = "Wikipedia contributors"
+edition = "the revision linked in url:"
+url = "https://en.wikipedia.org"
+license = "CC BY-SA 4.0"
+license_url = "https://creativecommons.org/licenses/by-sa/4.0/"
+fetch = "wikitext: https://en.wikipedia.org/w/index.php?title=<Article>&oldid=<id>&action=raw; then pandoc -f mediawiki"
+per_excerpt_url = true
+notes = "url: must be the oldid permalink. Images have their own licenses: cite each from its file page."

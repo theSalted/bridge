@@ -1,0 +1,10 @@
+title = "Dive into Deep Learning"
+short = "D2L"
+authors = "Alexander J. Smola (2nd ed., building on the 1st ed. by A. Zhang, Z. C. Lipton, M. Li, A. J. Smola)"
+edition = "2nd ed., dated release (the tag is in each excerpt's url)"
+url = "https://d2l.ai"
+license = "CC BY-SA 4.0"
+license_url = "https://creativecommons.org/licenses/by-sa/4.0/"
+fetch = "Quarto Markdown with $ math: https://github.com/smolix/d2l-neu at a dated tag, e.g. en-2026.12.02 (commit 64265ec); daily pushes, so always pin. The mathematics part (chapter_mdl-*) and chapter_diffusion-models exist only from late-2026 tags, not in v2.0.1"
+per_excerpt_url = true
+notes = "Text CC BY-SA 4.0; sample code modified MIT. Hands-on deep learning from basics to LLMs, with a maths appendix. Exercises per section, no official solutions. 1st ed.: github.com/d2l-ai/d2l-en tag v1.0.3, same licences."

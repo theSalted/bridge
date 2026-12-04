@@ -1,0 +1,42 @@
+topic = "The Jacobian and change of variables"
+checked = "2026-12-03"
+
+[[item]]
+title = "The Jacobian matrix"
+creator = "Khan Academy (Grant Sanderson)"
+kind = "video"
+length = "6 min"
+url = "https://www.youtube.com/watch?v=bohL918kXQk"
+why = "Jacobian as the matrix of a nonlinear function's local linear approximation at a point"
+
+[[item]]
+title = "Lec 18: Change of variables | MIT 18.02 Multivariable Calculus, Fall 2007"
+creator = "MIT OpenCourseWare (Denis Auroux)"
+kind = "lecture"
+length = "50 min"
+url = "https://www.youtube.com/watch?v=UZb9hZIAvL4"
+why = "MIT 18.02 Lecture 18: double-integral change of variables; Jacobian determinant as area scale factor"
+
+[[item]]
+title = "The Jacobian Determinant"
+creator = "Khan Academy (Grant Sanderson)"
+kind = "video"
+length = "9 min"
+url = "https://www.youtube.com/watch?v=p46QWyHQE6M"
+why = "Jacobian determinant as local stretching or squishing of area by a nonlinear map"
+
+[[item]]
+title = "Calculus III - Change of Variables"
+creator = "Paul's Online Math Notes (Paul Dawkins, Lamar University)"
+kind = "article"
+length = ""
+url = "https://tutorial.math.lamar.edu/Classes/CalcIII/ChangeOfVariables.aspx"
+why = "Computing Jacobians and transforming double and triple integrals, worked step by step"
+
+[[item]]
+title = "Mathematics for Machine Learning"
+creator = "M. P. Deisenroth, A. A. Faisal, C. S. Ong (Cambridge University Press, free PDF)"
+kind = "article"
+length = ""
+url = "https://mml-book.github.io/"
+why = "Chapter 5 (Vector Calculus): Jacobians of vector-valued functions and their use in transforming densities"

@@ -1,0 +1,42 @@
+topic = "Divergence and the continuity equation"
+checked = "2026-12-03"
+
+[[item]]
+title = "Divergence and curl:  The language of Maxwell's equations, fluid flow, and more"
+creator = "3Blue1Brown (Grant Sanderson)"
+kind = "video"
+length = "16 min"
+url = "https://www.youtube.com/watch?v=rB83DpBJQsE"
+why = "Divergence as net fluid outflow at a point; link to conservation of mass"
+
+[[item]]
+title = "The Continuity Equation: A PDE for Mass Conservation, from Gauss's Divergence Theorem"
+creator = "Steve Brunton"
+kind = "video"
+length = "19 min"
+url = "https://www.youtube.com/watch?v=Fk3X6o39KEI"
+why = "Continuity equation derived from the divergence theorem; same equation governs flowing probability densities"
+
+[[item]]
+title = "Lec 29: Divergence theorem (cont.): applications & proof | MIT 18.02 Multivariable Calculus, Fall 07"
+creator = "MIT OpenCourseWare (Denis Auroux)"
+kind = "lecture"
+length = "50 min"
+url = "https://www.youtube.com/watch?v=wu8kXZSAp20"
+why = "MIT 18.02 Lecture 29: divergence theorem applied to the diffusion equation, then proved"
+
+[[item]]
+title = "Divergence intuition, part 1"
+creator = "Khan Academy (Grant Sanderson)"
+kind = "video"
+length = "6 min"
+url = "https://www.youtube.com/watch?v=c0MR-vWiUPU"
+why = "Introduction to divergence as sources and sinks in a vector field"
+
+[[item]]
+title = "An Introduction to Flow Matching and Diffusion Models"
+creator = "Peter Holderrieth and Ezra Erives (MIT 6.S184 lecture notes)"
+kind = "paper"
+length = ""
+url = "https://arxiv.org/abs/2506.02070"
+why = "Section 3: continuity equation for a probability path; marginal vector field generates the path"

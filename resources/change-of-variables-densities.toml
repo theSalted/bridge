@@ -1,0 +1,42 @@
+topic = "Transforming densities and normalizing flows"
+checked = "2026-12-03"
+
+[[item]]
+title = "Stanford CS236: Deep Generative Models I 2023 I Lecture 7 - Normalizing Flows"
+creator = "Stanford Online (Stefano Ermon)"
+kind = "lecture"
+length = "1 h 23 min"
+url = "https://www.youtube.com/watch?v=m6dKKRsZwBQ"
+why = "Stanford CS236 Lecture 7: change-of-variables formula for densities and normalizing flows"
+
+[[item]]
+title = "Normalizing Flows for Probabilistic Modeling and Inference"
+creator = "George Papamakarios, Eric Nalisnick, Danilo Jimenez Rezende, Shakir Mohamed, Balaji Lakshminarayanan (DeepMind)"
+kind = "paper"
+length = ""
+url = "https://arxiv.org/abs/1912.02762"
+why = "Survey of normalizing flows, from the change-of-variables formula to continuous-time flows"
+
+[[item]]
+title = "Lecture 22: Transformations and Convolutions | Statistics 110"
+creator = "Harvard University (Joe Blitzstein)"
+kind = "lecture"
+length = "48 min"
+url = "https://www.youtube.com/watch?v=yXwPUAIvFyg"
+why = "Stat 110 Lecture 22: density of a transformed random variable, including the multivariate Jacobian"
+
+[[item]]
+title = "Eric Jang: Normalizing Flows Tutorial, Part 1: Distributions and Determinants"
+creator = "Eric Jang"
+kind = "article"
+length = ""
+url = "https://blog.evjang.com/2018/01/nf1.html"
+why = "Derives the log-determinant term of flow densities and builds a small flow in code"
+
+[[item]]
+title = "Flow-based Deep Generative Models"
+creator = "Lilian Weng (Lil'Log)"
+kind = "article"
+length = ""
+url = "https://lilianweng.github.io/posts/2018-10-13-flow-models/"
+why = "Change-of-variables formula through RealNVP, Glow and autoregressive flows, with references"

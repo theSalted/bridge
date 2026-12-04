@@ -1,0 +1,42 @@
+topic = "ODEs, vector fields and flows"
+checked = "2026-12-03"
+
+[[item]]
+title = "Differential equations, a tourist's guide | DE1"
+creator = "3Blue1Brown (Grant Sanderson)"
+kind = "video"
+length = "27 min"
+url = "https://www.youtube.com/watch?v=p_di4Zn4wz4"
+why = "ODEs as vector fields that trajectories follow, with phase space illustrated by the pendulum"
+
+[[item]]
+title = "Lec 1 | MIT 18.03 Differential Equations, Spring 2006"
+creator = "MIT OpenCourseWare (Arthur Mattuck)"
+kind = "lecture"
+length = "49 min"
+url = "https://www.youtube.com/watch?v=XDhJ8lVGbl8"
+why = "MIT 18.03 Lecture 1: direction fields and integral curves of y′ = f(x, y)"
+
+[[item]]
+title = "MAE5790-5 Two dimensional linear systems"
+creator = "Cornell MAE (Steven Strogatz)"
+kind = "lecture"
+length = "1 h 15 min"
+url = "https://www.youtube.com/watch?v=QrHRaA93Nrg"
+why = "Cornell MAE 5790 Lecture 5: phase portraits of 2D linear systems, classified by eigenvalues"
+
+[[item]]
+title = "Linear Phase Portraits: Matrix Entry - MIT Mathlets"
+creator = "MIT Mathlets"
+kind = "interactive"
+length = ""
+url = "https://mathlets.org/mathlets/linear-phase-portraits-matrix-entry/"
+why = "Phase portrait and trajectories of x′ = Ax for an adjustable 2×2 matrix A"
+
+[[item]]
+title = "Drawing Phase Portraits for Nonlinear Systems"
+creator = "Steve Brunton"
+kind = "video"
+length = "26 min"
+url = "https://www.youtube.com/watch?v=vBwyD4JJlSs"
+why = "Sketching phase portraits of nonlinear systems from fixed points and linearisation"

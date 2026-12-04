@@ -1,0 +1,10 @@
+title = "MIT OpenCourseWare"
+short = "MIT OCW"
+authors = "(the course's instructors; name them in at:)"
+edition = "(course number and term; name them in at:)"
+url = "https://ocw.mit.edu"
+license = "CC BY-NC-SA 4.0"
+license_url = "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+fetch = "PDF/HTML per course"
+per_excerpt_url = true
+notes = "Items marked as excluded from the Creative Commons license (ocw.mit.edu/fairuse) cannot be copied."

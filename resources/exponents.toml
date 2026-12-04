@@ -1,0 +1,47 @@
+topic = "Exponent rules and scientific notation"
+checked = "2026-12-03"
+
+[[item]]
+title = "Exponents and scientific notation"
+creator = "Khan Academy (8th grade, Illustrative Mathematics)"
+kind = "course"
+length = ""
+url = "https://www.khanacademy.org/math/8th-grade-illustrative-math/unit-7-exponents-and-scientific-notation"
+why = "Videos and graded practice: exponent rules from repeated multiplication, then scientific notation"
+anchor = ""
+
+[[item]]
+title = "Understanding Exponents (Why does 0^0 = 1?)"
+creator = "Kalid Azad, BetterExplained"
+kind = "article"
+length = ""
+url = "https://betterexplained.com/articles/understanding-exponents-why-does-00-1/"
+why = "Exponents as repeatedly applying a growth factor to 1; zero, negative and fractional exponents"
+anchor = "Using the Zero Exponent Rule of Exponents"
+
+[[item]]
+title = "Introduction to Negative Exponents (TTP Video 72)"
+creator = "Professor Leonard"
+kind = "video"
+length = "30 min"
+url = "https://www.youtube.com/watch?v=hc-9pj25YOY"
+why = "Negative exponents: definition and simplification, with worked examples"
+anchor = "Using the Negative Rule of Exponents"
+
+[[item]]
+title = "Integer Exponents"
+creator = "Paul Dawkins, Paul's Online Math Notes"
+kind = "article"
+length = ""
+url = "https://tutorial.math.lamar.edu/Classes/Alg/IntegerExponents.aspx"
+why = "All integer exponent rules, worked simplifications, and common errors such as −2⁴ versus (−2)⁴"
+anchor = "Simplifying Exponential Expressions"
+
+[[item]]
+title = "Powers of Ten™ (1977)"
+creator = "Eames Office"
+kind = "video"
+length = "9 min"
+url = "https://www.youtube.com/watch?v=0fKBhvDjuy0"
+why = "Film zooming by one power of ten every ten seconds, from galaxies to quarks"
+anchor = "Using Scientific Notation"

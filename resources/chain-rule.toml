@@ -1,0 +1,42 @@
+topic = "The chain rule"
+checked = "2026-12-03"
+
+[[item]]
+title = "Visualizing the chain rule and product rule | Chapter 4, Essence of calculus"
+creator = "3Blue1Brown (Grant Sanderson)"
+kind = "video"
+length = "16 min"
+url = "https://www.youtube.com/watch?v=YG15m2VwSjA"
+why = "Chain rule as nudges propagating through a chain of number lines"
+
+[[item]]
+title = "Lec 4 | MIT 18.01 Single Variable Calculus, Fall 2007"
+creator = "MIT OpenCourseWare (David Jerison)"
+kind = "lecture"
+length = "46 min"
+url = "https://www.youtube.com/watch?v=4sTKcvYMNxk"
+why = "MIT 18.01 Lecture 4: chain rule and higher derivatives, derived at the board"
+
+[[item]]
+title = "3.6 The Chain Rule - Calculus Volume 1 | OpenStax"
+creator = "OpenStax (Rice University), open textbook"
+kind = "article"
+length = ""
+url = "https://openstax.org/books/calculus-volume-1/pages/3-6-the-chain-rule"
+why = "Chain rule in Leibniz and prime notation, with worked examples and exercises"
+
+[[item]]
+title = "Calculus on Computational Graphs: Backpropagation"
+creator = "Christopher Olah (colah's blog)"
+kind = "article"
+length = ""
+url = "https://colah.github.io/posts/2015-08-Backprop/"
+why = "Chain rule as a sum over paths in a computational graph; basis of backpropagation"
+
+[[item]]
+title = "Backpropagation calculus | Deep Learning Chapter 4"
+creator = "3Blue1Brown (Grant Sanderson)"
+kind = "video"
+length = "10 min"
+url = "https://www.youtube.com/watch?v=tIeHLnjs5U8"
+why = "Chain rule applied to a neural network's cost function: the calculus of backpropagation"

@@ -1,0 +1,47 @@
+topic = "Logarithm properties and change of base"
+checked = "2026-12-03"
+
+[[item]]
+title = "Intro to logarithm properties"
+creator = "Khan Academy (Algebra 2)"
+kind = "article"
+length = ""
+url = "https://www.khanacademy.org/math/algebra2/x2ec2f6f830c9fb89:logs/x2ec2f6f830c9fb89:log-prop/a/properties-of-logarithms"
+why = "Log properties overview; the lesson continues with proofs, change of base and graded practice"
+anchor = ""
+
+[[item]]
+title = "Why don't they teach simple visual logarithms (and hyperbolic trig)?"
+creator = "Mathologer"
+kind = "video"
+length = "33 min"
+url = "https://www.youtube.com/watch?v=G0Fa5Zl-Z3c"
+why = "ln as area under y = 1/x; product rule proved by a stretching argument"
+anchor = "Using the Product Rule for Logarithms"
+
+[[item]]
+title = "24.6 Maximum Likelihood"
+creator = "Zhang, Lipton, Li and Smola, Dive into Deep Learning"
+kind = "article"
+length = ""
+url = "https://d2l.ai/chapter_mdl-probability-statistics/mdl-maximum-likelihood.html"
+why = "Log turns a product of likelihoods into a sum, avoiding underflow; negative log-likelihood loss"
+anchor = "Expanding Logarithmic Expressions"
+
+[[item]]
+title = "Logs (logarithms), Clearly Explained!!!"
+creator = "StatQuest with Josh Starmer"
+kind = "video"
+length = "16 min"
+url = "https://www.youtube.com/watch?v=VSi0Z04fWj0"
+why = "Log scales in statistics and data science, with a review of the log rules"
+anchor = ""
+
+[[item]]
+title = "Logarithm Laws (1 of 3: Adding logarithms)"
+creator = "Eddie Woo"
+kind = "video"
+length = "9 min"
+url = "https://www.youtube.com/watch?v=2Bu5NG1KIL4"
+why = "Product law of logarithms derived from an exponent law; part 1 of 3"
+anchor = "Using the Product Rule for Logarithms"

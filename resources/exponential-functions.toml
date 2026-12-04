@@ -1,0 +1,47 @@
+topic = "Exponential functions, the number e, compound and continuous growth"
+checked = "2026-12-03"
+
+[[item]]
+title = "What's so special about Euler's number e? | Chapter 5, Essence of calculus"
+creator = "3Blue1Brown"
+kind = "video"
+length = "14 min"
+url = "https://www.youtube.com/watch?v=m2MIpDrF7Es"
+why = "eᵗ as the exponential whose rate of growth equals its current value"
+anchor = "Evaluating Functions with Base e"
+
+[[item]]
+title = "The Exponential Function"
+creator = "Gilbert Strang, MIT OpenCourseWare (Highlights of Calculus)"
+kind = "lecture"
+length = "39 min"
+url = "https://ocw.mit.edu/courses/res-18-005-highlights-of-calculus-spring-2010/resources/the-exponential-function/"
+why = "eˣ from dy/dt = y (slope equals value), the ODE form underlying flow matching"
+anchor = "Investigating Continuous Growth"
+
+[[item]]
+title = "An Intuitive Guide To Exponential Functions & e"
+creator = "Kalid Azad, BetterExplained"
+kind = "article"
+length = ""
+url = "https://betterexplained.com/articles/an-intuitive-guide-to-exponential-functions-e/"
+why = "Derives e from continuously compounded growth; eʳᵗ read as rate times time"
+anchor = "Applying the Compound-Interest Formula"
+
+[[item]]
+title = "The special number e"
+creator = "Matthew Boelkins et al., Active Prelude to Calculus"
+kind = "article"
+length = ""
+url = "https://activecalculus.org/prelude/sec-exp-e.html"
+why = "Activities introducing the number e and the function eˣ"
+anchor = "Evaluating Functions with Base e"
+
+[[item]]
+title = "Exponential models"
+creator = "Khan Academy (Algebra 2)"
+kind = "course"
+length = ""
+url = "https://www.khanacademy.org/math/algebra2/x2ec2f6f830c9fb89:exp-model"
+why = "Graded practice on building and interpreting exponential models of growth, decay and interest"
+anchor = "Finding Equations of Exponential Functions"

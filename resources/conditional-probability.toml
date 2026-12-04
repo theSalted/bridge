@@ -1,0 +1,42 @@
+topic = "Conditional probability and Bayes' rule"
+checked = "2026-12-03"
+
+[[item]]
+title = "Lecture 4: Conditional Probability | Statistics 110"
+creator = "Harvard University (Joe Blitzstein)"
+kind = "lecture"
+length = "50 min"
+url = "https://www.youtube.com/watch?v=P7NE4WF8j-Q"
+why = "Stat 110 Lecture 4: conditional probability defined, Bayes' rule derived, with worked examples"
+
+[[item]]
+title = "Bayes theorem, the geometry of changing beliefs"
+creator = "3Blue1Brown (Grant Sanderson)"
+kind = "video"
+length = "15 min"
+url = "https://www.youtube.com/watch?v=HZGCoVF3YvM"
+why = "Bayes' rule drawn as restricting a population to the cases that fit the evidence"
+
+[[item]]
+title = "Reading 3: Conditional Probability, Independence and Bayes' Theorem"
+creator = "MIT OpenCourseWare 18.05 (Jeremy Orloff, Jonathan Bloom)"
+kind = "lecture"
+length = ""
+url = "https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/resources/mit18_05_s22_class03-prep_pdf/"
+why = "MIT 18.05 Reading 3: probability trees, law of total probability, Bayes' theorem, worked examples"
+
+[[item]]
+title = "Seeing Theory - Compound Probability"
+creator = "Seeing Theory (Daniel Kunin et al., Brown University)"
+kind = "interactive"
+length = ""
+url = "https://seeing-theory.brown.edu/compound-probability/index.html"
+why = "Conditional probability shown as zooming into a subset of outcomes"
+
+[[item]]
+title = "The medical test paradox, and redesigning Bayes' rule"
+creator = "3Blue1Brown (Grant Sanderson)"
+kind = "video"
+length = "21 min"
+url = "https://www.youtube.com/watch?v=lG4VkPoG3ko"
+why = "Bayes' rule in odds form with Bayes factors; the medical test paradox"

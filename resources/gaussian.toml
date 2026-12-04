@@ -1,0 +1,42 @@
+topic = "The normal distribution and multivariate Gaussians"
+checked = "2026-12-03"
+
+[[item]]
+title = "Lecture 13: Normal distribution | Statistics 110"
+creator = "Harvard University (Joe Blitzstein)"
+kind = "lecture"
+length = "51 min"
+url = "https://www.youtube.com/watch?v=72QjzHnYvL0"
+why = "Stat 110 Lecture 13: normal density, normalising constant, mean, variance, standardisation"
+
+[[item]]
+title = "The Multivariate Gaussian Distribution"
+creator = "Chuong B. Do, Stanford CS229 section notes"
+kind = "lecture"
+length = ""
+url = "https://cs229.stanford.edu/section/gaussians.pdf"
+why = "Stanford CS229 notes: multivariate Gaussian density, covariance matrices, ellipse-shaped level sets"
+
+[[item]]
+title = "A pretty reason why Gaussian + Gaussian = Gaussian"
+creator = "3Blue1Brown (Grant Sanderson)"
+kind = "video"
+length = "13 min"
+url = "https://www.youtube.com/watch?v=d_qvLDhkg00"
+why = "Sums of Gaussians stay Gaussian, shown by 2D rotational symmetry; used in diffusion noising"
+
+[[item]]
+title = "But what is the Central Limit Theorem?"
+creator = "3Blue1Brown (Grant Sanderson)"
+kind = "video"
+length = "31 min"
+url = "https://www.youtube.com/watch?v=zeJD6dqJ5lo"
+why = "Central limit theorem: why sums of independent random variables approach a bell curve"
+
+[[item]]
+title = "Lecture 30: Chi-Square, Student-t, Multivariate Normal | Statistics 110"
+creator = "Harvard University (Joe Blitzstein)"
+kind = "lecture"
+length = "47 min"
+url = "https://www.youtube.com/watch?v=MF-XSJOsGqw"
+why = "Stat 110 Lecture 30: chi-square, Student-t, and the multivariate normal via linear combinations"

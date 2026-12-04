@@ -1,0 +1,47 @@
+topic = "Graphs of logarithmic functions"
+checked = "2026-12-03"
+
+[[item]]
+title = "Introduction to Logarithms and Their Graphs (Precalculus - College Algebra 55)"
+creator = "Professor Leonard"
+kind = "lecture"
+length = "61 min"
+url = "https://www.youtube.com/watch?v=jfnTwz79PWU"
+why = "Log graphs as reflections of exponentials in y = x; asymptote and domain"
+anchor = "Graphing Logarithmic Functions"
+
+[[item]]
+title = "Growth Rate and Log Graphs"
+creator = "Gilbert Strang, MIT OpenCourseWare (Highlights of Calculus)"
+kind = "lecture"
+length = "33 min"
+url = "https://ocw.mit.edu/courses/res-18-005-highlights-of-calculus-spring-2010/resources/growth-rate-and-log-graphs/"
+why = "log x against powers of x; log-scale axes turn exponentials and powers into lines"
+anchor = "Graphing Logarithmic Functions"
+
+[[item]]
+title = "Graphing Logarithms with Transformations (Precalculus - College Algebra 56)"
+creator = "Professor Leonard"
+kind = "video"
+length = "16 min"
+url = "https://www.youtube.com/watch?v=swC7KrDO0Uo"
+why = "Shifted and reflected log graphs sketched step by step, tracking asymptote and domain"
+anchor = "Graphing Transformations of Logarithmic Functions"
+
+[[item]]
+title = "Logarithm Functions"
+creator = "Paul Dawkins, Paul's Online Math Notes"
+kind = "article"
+length = ""
+url = "https://tutorial.math.lamar.edu/Classes/Alg/LogFunctions.aspx"
+why = "Properties and graphs of logarithms, including ln x and log x; worked examples"
+anchor = "Finding the Domain of a Logarithmic Function"
+
+[[item]]
+title = "Transformations of functions"
+creator = "Khan Academy (Algebra 2)"
+kind = "course"
+length = ""
+url = "https://www.khanacademy.org/math/algebra2/x2ec2f6f830c9fb89:transformations"
+why = "Graded practice including graphing logarithmic functions as transformations of a parent graph"
+anchor = "Graphing Transformations of Logarithmic Functions"

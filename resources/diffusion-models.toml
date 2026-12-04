@@ -1,0 +1,42 @@
+topic = "Diffusion and score-based models"
+checked = "2026-12-03"
+
+[[item]]
+title = "Diffusion Meets Flow Matching"
+creator = "Ruiqi Gao, Emiel Hoogeboom, Jonathan Heek, Valentin De Bortoli, Kevin P. Murphy, Tim Salimans (Google DeepMind)"
+kind = "article"
+length = ""
+url = "https://diffusionflow.github.io/"
+why = "Gaussian diffusion and flow matching shown equivalent under different parameterisations and sampling schedules"
+
+[[item]]
+title = "Stanford CS236: Deep Generative Models I 2023 I Lecture 16 - Score Based Diffusion Models"
+creator = "Stanford Online (Stefano Ermon)"
+kind = "lecture"
+length = "1 h 10 min"
+url = "https://www.youtube.com/watch?v=VsllsC2JMGY"
+why = "Stanford CS236 Lecture 16: score matching, denoising diffusion, SDE and probability-flow ODE views"
+
+[[item]]
+title = "Generative Modeling by Estimating Gradients of the Data Distribution | Yang Song"
+creator = "Yang Song"
+kind = "article"
+length = ""
+url = "https://yang-song.net/blog/2021/score/"
+why = "Score matching, Langevin sampling and the SDE framework, by the author of score-based models"
+
+[[item]]
+title = "Understanding Diffusion Models: A Unified Perspective"
+creator = "Calvin Luo (Google Research)"
+kind = "paper"
+length = ""
+url = "https://arxiv.org/abs/2208.11970"
+why = "Tutorial deriving DDPMs from variational autoencoders and relating them to score-based models"
+
+[[item]]
+title = "What are Diffusion Models? | Lil'Log"
+creator = "Lilian Weng"
+kind = "article"
+length = ""
+url = "https://lilianweng.github.io/posts/2021-07-11-diffusion-models/"
+why = "Summary of diffusion maths and the main model variants, with references"

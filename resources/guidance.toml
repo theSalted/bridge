@@ -1,0 +1,42 @@
+topic = "Classifier-free guidance and conditional generation"
+checked = "2026-12-03"
+
+[[item]]
+title = "MIT 6.S184: Flow Matching and Diffusion Models - Lecture 03B - Classifier-free Guidance (2026)"
+creator = "MIT 6.S184 (Peter Holderrieth)"
+kind = "lecture"
+length = "39 min"
+url = "https://www.youtube.com/watch?v=8oWZ1bHwyRI"
+why = "MIT 6.S184 Lecture 3B: conditional generation and classifier-free guidance in flow matching"
+
+[[item]]
+title = "Classifier-Free Diffusion Guidance"
+creator = "Jonathan Ho and Tim Salimans (Google Research)"
+kind = "paper"
+length = ""
+url = "https://arxiv.org/abs/2207.12598"
+why = "Introduces classifier-free guidance: conditional and unconditional predictions combined at sampling time"
+
+[[item]]
+title = "Guidance: a cheat code for diffusion models – Sander Dieleman"
+creator = "Sander Dieleman (Google DeepMind)"
+kind = "article"
+length = ""
+url = "https://sander.ai/2022/05/26/guidance.html"
+why = "Classifier and classifier-free guidance via Bayes' rule on scores; the diversity–fidelity trade-off"
+
+[[item]]
+title = "The geometry of diffusion guidance – Sander Dieleman"
+creator = "Sander Dieleman (Google DeepMind)"
+kind = "article"
+length = ""
+url = "https://sander.ai/2023/08/28/geometry.html"
+why = "Geometry of the guided prediction in 2D, with figures of how guidance moves samples"
+
+[[item]]
+title = "Diffusion Models Beat GANs on Image Synthesis"
+creator = "Prafulla Dhariwal and Alex Nichol (OpenAI)"
+kind = "paper"
+length = ""
+url = "https://arxiv.org/abs/2105.05233"
+why = "Introduces classifier guidance, the predecessor of classifier-free guidance"

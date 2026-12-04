@@ -1,0 +1,47 @@
+topic = "Functions, function notation and one-to-one functions"
+checked = "2026-12-03"
+
+[[item]]
+title = "Lecture 2: Functions"
+creator = "Herbert Gross, MIT OpenCourseWare (Calculus Revisited)"
+kind = "lecture"
+length = "40 min"
+url = "https://ocw.mit.edu/courses/res-18-006-calculus-revisited-single-variable-calculus-fall-2010/resources/lecture-2-functions/"
+why = "Calculus Revisited Lecture 2: function as a rule between sets; one-to-one and onto"
+anchor = ""
+
+[[item]]
+title = "Functions"
+creator = "Khan Academy (Algebra 1)"
+kind = "course"
+length = ""
+url = "https://www.khanacademy.org/math/algebra/x2f8bb11595b61c86:functions"
+why = "Videos and graded practice: evaluating functions, reading graphs and tables, identifying functions"
+anchor = "Finding Input and Output Values of a Function"
+
+[[item]]
+title = "Functions: Modeling Relationships"
+creator = "Matthew Boelkins et al., Active Prelude to Calculus"
+kind = "article"
+length = ""
+url = "https://activecalculus.org/prelude/sec-changing-functions-models.html"
+why = "Functions as models of quantities that change together, with activities"
+anchor = "Determining Whether a Relation Represents a Function"
+
+[[item]]
+title = "One to One Functions (Precalculus - College Algebra 50)"
+creator = "Professor Leonard"
+kind = "video"
+length = "15 min"
+url = "https://www.youtube.com/watch?v=C0Q_m2UDerc"
+why = "One-to-one functions, the horizontal line test, and one-to-one as the condition for an inverse"
+anchor = "Using the Horizontal Line Test"
+
+[[item]]
+title = "Injective, Surjective and Bijective"
+creator = "Math is Fun"
+kind = "article"
+length = ""
+url = "https://www.mathsisfun.com/sets/injective-surjective-bijective.html"
+why = "Injective, surjective and bijective maps in diagrams; bijections underlie normalizing flows"
+anchor = "Determining Whether a Function is One-to-One"

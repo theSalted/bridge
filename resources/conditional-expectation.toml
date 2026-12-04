@@ -1,0 +1,42 @@
+topic = "Conditional expectation and least squares"
+checked = "2026-12-03"
+
+[[item]]
+title = "Lecture 27: Conditional Expectation given an R.V. | Statistics 110"
+creator = "Harvard University (Joe Blitzstein)"
+kind = "lecture"
+length = "51 min"
+url = "https://www.youtube.com/watch?v=gjBvCiRt8QA"
+why = "Stat 110 Lecture 27: E(Y|X) as a random variable; Adam's law and Eve's law"
+
+[[item]]
+title = "L16.3 LMS Estimation of One Random Variable Based on Another"
+creator = "MIT OpenCourseWare (John Tsitsiklis)"
+kind = "lecture"
+length = "9 min"
+url = "https://www.youtube.com/watch?v=1R4IzkWSNgI"
+why = "Proof that E[X|Y] minimises mean squared error; why least squares learns the conditional mean"
+
+[[item]]
+title = "Introduction to Probability"
+creator = "Joseph K. Blitzstein and Jessica Hwang (free PDF)"
+kind = "article"
+length = ""
+url = "https://probabilitybook.net/"
+why = "Chapter 9: conditional expectation, and E(Y|X) as the minimum-mean-squared-error predictor of Y"
+
+[[item]]
+title = "Elements of Statistical Learning: data mining, inference, and prediction. 2nd Edition."
+creator = "Trevor Hastie, Robert Tibshirani, Jerome Friedman (free PDF)"
+kind = "article"
+length = ""
+url = "https://hastie.su.domains/ElemStatLearn/"
+why = "Section 2.4: minimising squared error loss gives the regression function f(x) = E(Y|X=x)"
+
+[[item]]
+title = "An Introduction to Flow Matching and Diffusion Models"
+creator = "Peter Holderrieth and Ezra Erives (MIT 6.S184 lecture notes)"
+kind = "paper"
+length = ""
+url = "https://arxiv.org/abs/2506.02070"
+why = "Section 3: flow matching loss minimised by the marginal vector field, a conditional mean"

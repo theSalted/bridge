@@ -1,0 +1,47 @@
+topic = "Solving exponential and logarithmic equations"
+checked = "2026-12-03"
+
+[[item]]
+title = "Solving exponential equations with logarithms"
+creator = "Khan Academy (Algebra 2)"
+kind = "course"
+length = ""
+url = "https://www.khanacademy.org/math/algebra2/x2ec2f6f830c9fb89:logs/x2ec2f6f830c9fb89:exp-eq-log"
+why = "Videos and graded practice: solving base-10, base-2 and base-e exponential equations with logs"
+anchor = "Solving Exponential Equations Using Logarithms"
+
+[[item]]
+title = "Introduction to Solving Logarithms and Exponentials (Precalculus - College Algebra 57)"
+creator = "Professor Leonard"
+kind = "lecture"
+length = "35 min"
+url = "https://www.youtube.com/watch?v=KezbqAAlOZk"
+why = "Converting between exponential and log form to solve equations without a common base"
+anchor = "Using the Definition of a Logarithm to Solve Logarithmic Equations"
+
+[[item]]
+title = "Solving Exponential Equations"
+creator = "Paul Dawkins, Paul's Online Math Notes"
+kind = "article"
+length = ""
+url = "https://tutorial.math.lamar.edu/Classes/Alg/SolveExpEqns.aspx"
+why = "Matching bases, logs on both sides, quadratic-form equations; worked examples and practice with solutions"
+anchor = "Using Like Bases to Solve Exponential Equations"
+
+[[item]]
+title = "Solving Logarithm Equations"
+creator = "Paul Dawkins, Paul's Online Math Notes"
+kind = "article"
+length = ""
+url = "https://tutorial.math.lamar.edu/Classes/Alg/SolveLogEqns.aspx"
+why = "Log equations worked through, with checks for extraneous solutions outside the domain"
+anchor = "Using the One-to-One Property of Logarithms to Solve Logarithmic Equations"
+
+[[item]]
+title = "Modeling temperature and population"
+creator = "Matthew Boelkins et al., Active Prelude to Calculus"
+kind = "article"
+length = ""
+url = "https://activecalculus.org/prelude/sec-exp-temp-pop.html"
+why = "Exponential and log equations in cooling and population models, solution forms of later ODEs"
+anchor = "Solving Applied Problems Using Exponential and Logarithmic Equations"

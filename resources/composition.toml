@@ -1,0 +1,47 @@
+topic = "Composition of functions"
+checked = "2026-12-03"
+
+[[item]]
+title = "Chains f(g(x)) and the Chain Rule"
+creator = "Gilbert Strang, MIT OpenCourseWare (Highlights of Calculus)"
+kind = "lecture"
+length = "35 min"
+url = "https://ocw.mit.edu/courses/res-18-005-highlights-of-calculus-spring-2010/resources/chains-f-g-x-and-the-chain-rule/"
+why = "Composition as a chain of functions; why rates multiply along it, as in backpropagation"
+anchor = "Create a Function by Composition of Functions"
+
+[[item]]
+title = "Composite and inverse functions"
+creator = "Khan Academy (Precalculus)"
+kind = "course"
+length = ""
+url = "https://www.khanacademy.org/math/precalculus/x9e81a4f98389efdf:composite"
+why = "Videos and graded practice: evaluating and building composites from formulas, tables and graphs"
+anchor = "Evaluating Composite Functions"
+
+[[item]]
+title = "Visualizing the chain rule and product rule | Chapter 4, Essence of calculus"
+creator = "3Blue1Brown"
+kind = "video"
+length = "16 min"
+url = "https://www.youtube.com/watch?v=YG15m2VwSjA"
+why = "g(h(x)) animated as one number line feeding another; leads into the chain rule"
+anchor = ""
+
+[[item]]
+title = "Composite Functions"
+creator = "Matthew Boelkins et al., Active Prelude to Calculus"
+kind = "article"
+length = ""
+url = "https://activecalculus.org/prelude/sec-changing-composite.html"
+why = "Composition built from chained real-world quantities, with activities and exercises"
+anchor = "Create a Function by Composition of Functions"
+
+[[item]]
+title = "Composition of Functions (Precalculus - College Algebra 48)"
+creator = "Professor Leonard"
+kind = "video"
+length = "28 min"
+url = "https://www.youtube.com/watch?v=EsgHKmLSPVc"
+why = "Compositions worked by hand at the board; next in series: domain of a composite"
+anchor = "Evaluating Composite Functions"

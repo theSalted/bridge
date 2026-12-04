@@ -1,0 +1,47 @@
+topic = "Series and sigma notation; arithmetic and geometric series"
+checked = "2026-12-03"
+
+[[item]]
+title = "Series"
+creator = "Khan Academy (Precalculus)"
+kind = "course"
+length = ""
+url = "https://www.khanacademy.org/math/precalculus/x9e81a4f98389efdf:series"
+why = "Graded practice: summation notation, arithmetic and geometric series, geometric series in Σ notation"
+anchor = ""
+
+[[item]]
+title = "Lecture 37: Infinite Series"
+creator = "David Jerison, MIT OpenCourseWare (18.01 Single Variable Calculus)"
+kind = "lecture"
+length = "50 min"
+url = "https://ocw.mit.edu/courses/18-01-single-variable-calculus-fall-2006/resources/lecture-37-infinite-series/"
+why = "MIT 18.01 Lecture 37: geometric series and convergence of infinite sums"
+anchor = "Using the Formula for the Sum of an Infinite Geometric Series"
+
+[[item]]
+title = "Summation Notation"
+creator = "Paul Dawkins, Paul's Online Math Notes"
+kind = "article"
+length = ""
+url = "https://tutorial.math.lamar.edu/Classes/CalcI/SummationNotation.aspx"
+why = "Σ notation rules: factoring out constants, splitting sums; standard sum formulas"
+anchor = "Using Summation Notation"
+
+[[item]]
+title = "What does it feel like to invent math?"
+creator = "3Blue1Brown"
+kind = "video"
+length = "15 min"
+url = "https://www.youtube.com/watch?v=XFDM1ip5HdU"
+why = "Meaning of an infinite sum's value, via 1+1/2+1/4+… and 1+2+4+…"
+anchor = "Using the Formula for the Sum of an Infinite Geometric Series"
+
+[[item]]
+title = "Techniques for Adding the Numbers 1 to 100"
+creator = "Kalid Azad, BetterExplained"
+kind = "article"
+length = ""
+url = "https://betterexplained.com/articles/techniques-for-adding-the-numbers-1-to-100/"
+why = "Pictures of Gauss's pairing trick, deriving the arithmetic series formula"
+anchor = "Using the Formula for Arithmetic Series"

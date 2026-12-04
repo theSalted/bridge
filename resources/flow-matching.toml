@@ -1,0 +1,42 @@
+topic = "Flow matching and conditional flow matching"
+checked = "2026-12-03"
+
+[[item]]
+title = "MIT 6.S184: Flow Matching and Diffusion Models - Lecture 02: Flow Matching (2026)"
+creator = "MIT 6.S184 (Peter Holderrieth)"
+kind = "lecture"
+length = "1 h 23 min"
+url = "https://www.youtube.com/watch?v=PNkMKWW8Khw"
+why = "MIT 6.S184 Lecture 2: probability paths, marginal vector field, conditional flow matching loss"
+
+[[item]]
+title = "Flow Matching Guide and Code"
+creator = "Yaron Lipman, Marton Havasi, Peter Holderrieth, Neta Shaul, Matt Le, et al. (Meta FAIR)"
+kind = "paper"
+length = ""
+url = "https://arxiv.org/abs/2412.06264"
+why = "Flow matching theory by its authors, paired with PyTorch code from the flow_matching library"
+
+[[item]]
+title = "An introduction to Flow Matching · Cambridge MLG Blog"
+creator = "Tor Fjelde, Emile Mathieu, Vincent Dutordoir (Cambridge MLG)"
+kind = "article"
+length = ""
+url = "https://mlg.eng.cam.ac.uk/blog/2024/01/20/flow-matching.html"
+why = "Long-form derivation from normalizing flows to conditional flow matching, with probability-path figures"
+
+[[item]]
+title = "Flow Matching: Simplifying and Generalizing Diffusion Models | Yaron Lipman"
+creator = "Proxima (talk by Yaron Lipman)"
+kind = "video"
+length = "1 h"
+url = "https://www.youtube.com/watch?v=5ZSwYogAxYg"
+why = "Talk by the first author of flow matching: motivation and its generalisation of diffusion"
+
+[[item]]
+title = "flow_matching/examples/standalone_flow_matching.ipynb"
+creator = "facebookresearch/flow_matching (Meta FAIR)"
+kind = "notebook"
+length = ""
+url = "https://github.com/facebookresearch/flow_matching/blob/main/examples/standalone_flow_matching.ipynb"
+why = "Pure-PyTorch flow matching model trained and sampled in a few dozen lines, then class-conditioned"

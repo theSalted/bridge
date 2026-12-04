@@ -1,0 +1,47 @@
+topic = "Logarithmic functions and the natural log"
+checked = "2026-12-03"
+
+[[item]]
+title = "Logarithms"
+creator = "Khan Academy (Algebra 2)"
+kind = "course"
+length = ""
+url = "https://www.khanacademy.org/math/algebra2/x2ec2f6f830c9fb89:logs"
+why = "Evaluating logs, link to exponentials, ln, log properties, solving equations; graded practice"
+anchor = ""
+
+[[item]]
+title = "Logarithm Fundamentals | Ep. 6 Lockdown live math"
+creator = "3Blue1Brown"
+kind = "lecture"
+length = "94 min"
+url = "https://www.youtube.com/watch?v=cEvgcoyZvB4"
+why = "Live session building logarithms from scratch; why they turn multiplication into addition"
+anchor = "Converting from Logarithmic to Exponential Form"
+
+[[item]]
+title = "Demystifying the Natural Logarithm (ln)"
+creator = "Kalid Azad, BetterExplained"
+kind = "article"
+length = ""
+url = "https://betterexplained.com/articles/demystifying-the-natural-logarithm-ln/"
+why = "ln x as time to reach x under continuous growth; inverse of eˣ"
+anchor = "Using Natural Logarithms"
+
+[[item]]
+title = "What a logarithm is"
+creator = "Matthew Boelkins et al., Active Prelude to Calculus"
+kind = "article"
+length = ""
+url = "https://activecalculus.org/prelude/sec-exp-log.html"
+why = "Logarithm defined as the inverse of an exponential function, with activities"
+anchor = ""
+
+[[item]]
+title = "Introduction to Logarithms (1 of 2: Rethinking Exponentials)"
+creator = "Eddie Woo"
+kind = "video"
+length = "8 min"
+url = "https://www.youtube.com/watch?v=2V5h5gMMVGo"
+why = "Logarithm as the exponent that produces a given number; part 1 of 2"
+anchor = "Converting from Logarithmic to Exponential Form"

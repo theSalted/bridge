@@ -1,0 +1,47 @@
+topic = "Domain, range and interval notation"
+checked = "2026-12-03"
+
+[[item]]
+title = "Introduction to the domain and range of a function"
+creator = "Khan Academy (Algebra 1)"
+kind = "course"
+length = ""
+url = "https://www.khanacademy.org/math/algebra/x2f8bb11595b61c86:functions/x2f8bb11595b61c86:introduction-to-the-domain-and-range-of-a-function"
+why = "Videos and graded practice: domain and range from formulas and from graphs"
+anchor = "Finding Domain and Range from Graphs"
+
+[[item]]
+title = "Finding the Domain of Functions (Precalculus - College Algebra 4)"
+creator = "Professor Leonard"
+kind = "video"
+length = "41 min"
+url = "https://www.youtube.com/watch?v=LvUCDcp6Z3k"
+why = "Finding domains from formulas by excluding inputs that break them, with worked examples"
+anchor = "Finding the Domain of a Function Defined by an Equation"
+
+[[item]]
+title = "1.1 Review of Functions"
+creator = "OpenStax, Calculus Volume 1"
+kind = "article"
+length = ""
+url = "https://openstax.org/books/calculus-volume-1/pages/1-1-review-of-functions"
+why = "Review of functions: domain, range and interval notation as used in calculus"
+anchor = "Using Notations to Specify Domain and Range"
+
+[[item]]
+title = "Domain, Range and Codomain"
+creator = "Math is Fun"
+kind = "article"
+length = ""
+url = "https://www.mathsisfun.com/sets/domain-range-codomain.html"
+why = "Range (outputs reached) versus codomain (allowed outputs); distinction used in higher math and ML"
+anchor = ""
+
+[[item]]
+title = "Linear Inequalities"
+creator = "Paul Dawkins, Paul's Online Math Notes"
+kind = "article"
+length = ""
+url = "https://tutorial.math.lamar.edu/Classes/Alg/SolveLinearInequalities.aspx"
+why = "Opening table: each inequality form in interval notation and on a number line"
+anchor = "Using Notations to Specify Domain and Range"

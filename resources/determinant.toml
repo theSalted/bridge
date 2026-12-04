@@ -1,0 +1,42 @@
+topic = "The determinant"
+checked = "2026-12-03"
+
+[[item]]
+title = "The determinant | Chapter 6, Essence of linear algebra"
+creator = "3Blue1Brown (Grant Sanderson)"
+kind = "video"
+length = "10 min"
+url = "https://www.youtube.com/watch?v=Ip3X9LOh2dk"
+why = "Determinant as the area or volume scaling factor of a transformation; sign as orientation"
+
+[[item]]
+title = "Lec 2: Determinants; cross product | MIT 18.02 Multivariable Calculus, Fall 2007"
+creator = "MIT OpenCourseWare (Denis Auroux)"
+kind = "lecture"
+length = "53 min"
+url = "https://www.youtube.com/watch?v=9FLItlbBUPY"
+why = "MIT 18.02 Lecture 2: 2×2 and 3×3 determinants as area and volume; cross product"
+
+[[item]]
+title = "18. Properties of Determinants"
+creator = "MIT OpenCourseWare (Gilbert Strang)"
+kind = "lecture"
+length = "49 min"
+url = "https://www.youtube.com/watch?v=srxexLishgY"
+why = "Determinant from three properties; derives det(AB) = det(A)det(B) and singular ⇔ det = 0"
+
+[[item]]
+title = "Chapter 7: Determinants (Immersive Linear Algebra)"
+creator = "Immersive Linear Algebra (J. Ström, K. Åström, T. Akenine-Möller)"
+kind = "interactive"
+length = ""
+url = "https://immersivemath.com/ila/ch07_determinants/ch07.html"
+why = "Chapter 7: draggable column vectors with signed area or volume updating live"
+
+[[item]]
+title = "20. Cramer's Rule, Inverse Matrix, and Volume"
+creator = "MIT OpenCourseWare (Gilbert Strang)"
+kind = "lecture"
+length = "51 min"
+url = "https://www.youtube.com/watch?v=QNpj-gOXW9M"
+why = "Cramer's rule, A⁻¹ formula, |det A| as volume of the box spanned by rows"

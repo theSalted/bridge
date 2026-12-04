@@ -1,0 +1,42 @@
+topic = "Numerical ODE solvers: Euler and Runge-Kutta"
+checked = "2026-12-03"
+
+[[item]]
+title = "Lec 2 | MIT 18.03 Differential Equations, Spring 2006"
+creator = "MIT OpenCourseWare (Arthur Mattuck)"
+kind = "lecture"
+length = "51 min"
+url = "https://www.youtube.com/watch?v=LbKKzMag5Rc"
+why = "MIT 18.03 Lecture 2: Euler's method, its error, and higher-order methods, from direction fields"
+
+[[item]]
+title = "Euler, ODE1"
+creator = "MIT OpenCourseWare (Cleve Moler)"
+kind = "video"
+length = "15 min"
+url = "https://www.youtube.com/watch?v=aW-e04zwTnc"
+why = "Euler's method as a first-order ODE solver, run as MATLAB ode1, by MATLAB's creator"
+
+[[item]]
+title = "Classical Runge-Kutta, ODE4"
+creator = "MIT OpenCourseWare (Cleve Moler)"
+kind = "video"
+length = "10 min"
+url = "https://www.youtube.com/watch?v=Mva9UIz_wwA"
+why = "Four-stage Runge-Kutta method (ode4) and its per-step accuracy compared with Euler's method"
+
+[[item]]
+title = "Runge-Kutta Integrator Overview:  All Purpose Numerical Integration of Differential Equations"
+creator = "Steve Brunton"
+kind = "video"
+length = "30 min"
+url = "https://www.youtube.com/watch?v=HOWJp8NV5xU"
+why = "Runge-Kutta derived from the Euler step; accuracy trade-off behind few-step samplers"
+
+[[item]]
+title = "Differential Equations - Euler's Method"
+creator = "Paul's Online Math Notes (Paul Dawkins, Lamar University)"
+kind = "article"
+length = ""
+url = "https://tutorial.math.lamar.edu/Classes/DE/EulersMethod.aspx"
+why = "Euler's method derived from the tangent line; full example by hand with error table"

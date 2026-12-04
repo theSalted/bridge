@@ -1,0 +1,47 @@
+topic = "Sequences and their notation"
+checked = "2026-12-03"
+
+[[item]]
+title = "Sequences"
+creator = "Khan Academy (Algebra 1)"
+kind = "course"
+length = ""
+url = "https://www.khanacademy.org/math/algebra/x2f8bb11595b61c86:sequences"
+why = "Graded practice: arithmetic and geometric sequences, converting between recursive and explicit formulas"
+anchor = ""
+
+[[item]]
+title = "5.1 Sequences"
+creator = "OpenStax, Calculus Volume 2"
+kind = "article"
+length = ""
+url = "https://openstax.org/books/calculus-volume-2/pages/5-1-sequences"
+why = "Sequences as functions on the positive integers; convergence and limits of sequences"
+anchor = "Writing the Terms of a Sequence Defined by an Explicit Formula"
+
+[[item]]
+title = "Series & Sequences Introduction (2 of 3: Ways to define a sequence)"
+creator = "Eddie Woo"
+kind = "video"
+length = "12 min"
+url = "https://www.youtube.com/watch?v=jGb5qtdbuc4"
+why = "Ways to define a sequence: nth-term formula versus recursive rule; part 2 of 3"
+anchor = "Writing the Terms of a Sequence Defined by a Recursive Formula"
+
+[[item]]
+title = "Sequences"
+creator = "Paul Dawkins, Paul's Online Math Notes"
+kind = "article"
+length = ""
+url = "https://tutorial.math.lamar.edu/Classes/CalcII/Sequences.aspx"
+why = "Sequence notation, aₙ as a function of n, graphing terms, limits; worked examples"
+anchor = "Writing the Terms of a Sequence Defined by an Explicit Formula"
+
+[[item]]
+title = "Calculus 2 Lecture 9.1:  Convergence and Divergence of Sequences"
+creator = "Professor Leonard"
+kind = "lecture"
+length = "147 min"
+url = "https://www.youtube.com/watch?v=FoNLQvf4NUs"
+why = "Calculus 2 Lecture 9.1: testing sequences for convergence or divergence"
+anchor = "Using Factorial Notation"

@@ -1,0 +1,47 @@
+topic = "Inverse functions"
+checked = "2026-12-03"
+
+[[item]]
+title = "Inverse Functions f ^-1 (y) and the Logarithm x = ln y"
+creator = "Gilbert Strang, MIT OpenCourseWare (Highlights of Calculus)"
+kind = "lecture"
+length = "34 min"
+url = "https://ocw.mit.edu/courses/res-18-005-highlights-of-calculus-spring-2010/resources/inverse-functions-f-1-y-and-the-logarithm-x-ln-y/"
+why = "f⁻¹ as f run backwards, output to input; ln as the inverse of eˣ"
+anchor = ""
+
+[[item]]
+title = "Composite and inverse functions"
+creator = "Khan Academy (Precalculus)"
+kind = "course"
+length = ""
+url = "https://www.khanacademy.org/math/precalculus/x9e81a4f98389efdf:composite"
+why = "Graded practice on invertibility, restricting domains, and verifying inverses by composition"
+anchor = "Finding Domain and Range of Inverse Functions"
+
+[[item]]
+title = "Inverse Functions"
+creator = "Matthew Boelkins et al., Active Prelude to Calculus"
+kind = "article"
+length = ""
+url = "https://activecalculus.org/prelude/sec-changing-inverse.html"
+why = "Inverse as swapping which quantity is the input, with activities"
+anchor = "Verifying That Two Functions Are Inverse Functions"
+
+[[item]]
+title = "Inverse Functions"
+creator = "Paul Dawkins, Paul's Online Math Notes"
+kind = "article"
+length = ""
+url = "https://tutorial.math.lamar.edu/Classes/Alg/InverseFunctions.aspx"
+why = "One-to-one functions, finding inverses, and checking both compositions return x, with worked examples"
+anchor = "Finding and Evaluating Inverse Functions"
+
+[[item]]
+title = "Intro to Inverse Functions (1 of 4: Overview & basic examples)"
+creator = "Eddie Woo"
+kind = "video"
+length = "10 min"
+url = "https://www.youtube.com/watch?v=i7yA-Tqt6Zs"
+why = "Part 1 of 4: undoing a function, classroom examples; later parts cover restricted domains"
+anchor = ""

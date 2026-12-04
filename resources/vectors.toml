@@ -1,0 +1,42 @@
+topic = "Vectors and the dot product"
+checked = "2026-12-03"
+
+[[item]]
+title = "Vectors | Chapter 1, Essence of linear algebra"
+creator = "3Blue1Brown (Grant Sanderson)"
+kind = "video"
+length = "10 min"
+url = "https://www.youtube.com/watch?v=fNk_zzaMoSs"
+why = "Arrow, list-of-numbers and abstract views of vectors; vector addition and scaling animated"
+
+[[item]]
+title = "Lec 1: Dot product | MIT 18.02 Multivariable Calculus, Fall 2007"
+creator = "MIT OpenCourseWare (Denis Auroux)"
+kind = "lecture"
+length = "39 min"
+url = "https://www.youtube.com/watch?v=PxCxlsl_YwY"
+why = "MIT 18.02 Lecture 1: dot product, its relation to length and angle, projections"
+
+[[item]]
+title = "Dot products and duality | Chapter 9, Essence of linear algebra"
+creator = "3Blue1Brown (Grant Sanderson)"
+kind = "video"
+length = "14 min"
+url = "https://www.youtube.com/watch?v=LyGKycYT2v0"
+why = "Dot product: coordinate formula equals projection times length, via duality with linear maps"
+
+[[item]]
+title = "Chapter 3: The Dot Product (Immersive Linear Algebra)"
+creator = "Immersive Linear Algebra (J. Ström, K. Åström, T. Akenine-Möller)"
+kind = "interactive"
+length = ""
+url = "https://immersivemath.com/ila/ch03_dotproduct/ch03.html"
+why = "Chapter 3: draggable vectors with dot product and projection updating live"
+
+[[item]]
+title = "Mathematics for Machine Learning"
+creator = "M. P. Deisenroth, A. A. Faisal, C. S. Ong (Cambridge University Press, free PDF)"
+kind = "article"
+length = ""
+url = "https://mml-book.github.io/"
+why = "Chapter 3 (Analytic Geometry): norms, inner products, angles and projections in ML notation"

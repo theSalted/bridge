@@ -1,0 +1,1574 @@
+#!/usr/bin/env python3
+"""Import one OpenStax section as Bridge sheets, complete and verbatim.
+
+    bin/import-openstax <source-id> <page-uuid> <project-dir> <unit-folder> <first-sheet>
+
+<source-id> is a registry entry (sources/<id>.toml) with machine fields
+`archive`, `book`, `pdf` and `web`. <first-sheet> is a whole number; the
+section's sheets are numbered consecutively from it, and the numbers written
+are printed so the next section can continue after them.
+
+What it does:
+  1. Fetches the section's XHTML and its chapter Answer Key, and saves both
+     unchanged in <project>/library/<source-id>/<page-uuid>.xhtml.
+  2. Splits the reading part into block chunks: paragraphs, display math,
+     whole examples, notes ("How To", "Q&A", key-concept boxes), figures,
+     tables. "Try It" items become exercises nested in the excerpt, with
+     their answers from the Answer Key.
+  3. Turns every section exercise into an exercise (no answer space; the
+     learner works in a notebook), grouped under OpenStax's own category
+     headings, with its answer from the Answer Key where the book has one.
+  4. Converts each chunk with `pandoc -f html -t typst`, downloads every
+     figure into the unit folder, and keeps OpenStax's numbering, labels
+     and titles verbatim.
+  5. Packs chunks into sheets (front + back): measures them in one typst
+     compile, moves overflow forward, then pulls blocks (or whole sentences
+     of a paragraph) back so no sheet ends early. The section starts on a
+     new page: the back of the previous section's last unprinted sheet when
+     there is room, else a new sheet.
+  6. Writes each sheet as one #excerpt whose `at:` names the section, the
+     subsections it covers and the printed page numbers of the original,
+     found by matching the sheet's text against the book's PDF.
+  7. Fails unless every example, Try It and section exercise of the source
+     is on the sheets.
+"""
+
+import hashlib
+import copy
+import json
+import os
+import re
+import subprocess
+import sys
+import unicodedata
+import urllib.request
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+XHTML = "{http://www.w3.org/1999/xhtml}"
+
+# Sheet capacity: two US Letter pages of the binder's text area, in pt
+# (11in minus 2.3cm top and 2cm bottom margins, per page), less a margin for
+# space lost when an unbreakable block moves to the next page.
+PAGE_H = 11 * 72 - (0.9 + 1.1) * 72  # US Letter minus the template's top and bottom margins
+CAPACITY = 2 * PAGE_H - 70
+
+
+
+def fail(msg):
+    sys.exit(f"import-openstax: {msg}")
+
+
+def run(*cmd, inp=None):
+    return subprocess.run(cmd, input=inp, capture_output=True, text=True)
+
+
+def fetch(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "bridge-import/1"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return r.read()
+
+
+def source_info(sid):
+    r = run("typst", "eval", f'toml("/sources/{sid}.toml")', "--root", str(ROOT))
+    if r.returncode != 0:
+        fail(f"cannot read sources/{sid}.toml:\n{r.stderr}")
+    s = json.loads(r.stdout)
+    for f in ("archive", "book", "pdf", "web"):
+        if f not in s:
+            fail(f"sources/{sid}.toml needs `{f}`")
+    return s
+
+
+# ---------------------------------------------------------------- XHTML
+
+
+def local(tag):
+    return tag.split("}", 1)[1] if "}" in tag else tag
+
+
+def strip_ns(e):
+    for x in e.iter():
+        x.tag = local(x.tag)
+    return e
+
+
+def cls(e):
+    return e.attrib.get("class", "").split()
+
+
+def text_of(e):
+    """Plain prose of an element, without math."""
+    out = []
+
+    def walk(x):
+        if x.tag == "math":
+            out.append(" ")
+            return
+        if x.text:
+            out.append(x.text)
+        for c in x:
+            walk(c)
+            if c.tail:
+                out.append(c.tail)
+
+    walk(e)
+    return re.sub(r"\s+", " ", "".join(out)).strip()
+
+
+def title_text(e):
+    """Text of an OpenStax os-title / h3 / h4 heading."""
+    return re.sub(r"\s+", " ", text_of(e)).strip()
+
+
+class Converter:
+    """Batches HTML fragments through one pandoc call."""
+
+    def __init__(self, unit_dir, archive):
+        self.unit_dir = unit_dir
+        self.archive = archive
+        self.images = {}  # token -> (filename, width%)
+        self.tokens = {}  # token -> Typst math built by the converter itself
+        self.cases_rows = {}  # cases token -> its rows
+        self.notes = {}  # note id -> text markup of a derivation's side note
+        self.footnotes = {}  # aside id -> footnote element (set per page)
+        self.fn_typ = {}  # token -> Typst footnote body
+        self.warnings = []
+
+    def prepare(self, e):
+        """Copy of element e, cleaned for pandoc: no MathML annotations, no
+        internal links, images replaced by tokens, inner headings as bold."""
+        e = ET.fromstring(ET.tostring(e))
+        # hidden screen-reader text ("underline … end underline") never prints;
+        # nor do equation numbers, which the printed book doesn't show
+        for parent in list(e.iter()):
+            for k, x in enumerate(list(parent)):
+                if x.attrib.get("data-media") == "screenreader" or "os-equation-number" in cls(x):
+                    if x.tail:
+                        prev = parent[k - 1] if k > 0 else None
+                        if prev is not None:
+                            prev.tail = (prev.tail or "") + x.tail
+                        else:
+                            parent.text = (parent.text or "") + x.tail
+                    parent.remove(x)
+        for x in e.iter():
+            if x.attrib.get("data-type") == "term":
+                x.tag = "strong"  # key terms, set like the Guide's
+            # OpenStax labels the parts of a problem ⓐ ⓑ ⓒ inside a numbered
+            # list; set them as the book does, one paragraph per part, with no
+            # extra numbers.
+            first_li = next((li for li in x if li.tag == "li"), None) if x.tag == "ol" else None
+            lettered = first_li is not None and re.match(r"\s*[ⓐ-ⓩ]", "".join(first_li.itertext()) or "")
+            if x.tag == "ol" and ("circled" in cls(x) or lettered):
+                x.tag = "div"
+                x.attrib = {}
+                for li in x:
+                    if li.tag == "li":
+                        li.tag = "div"
+            # a multi-line derivation written as inline math is displayed
+            if x.tag == "math" and x.attrib.get("display") == "inline" and any(m.tag == "mtable" for m in x.iter()):
+                x.attrib["display"] = "block"
+        for x in list(e.iter()):
+            # OpenStax's own "Figure 3" / "Table 1" captions become a plain
+            # paragraph; Typst's figure element would renumber them.
+            if "os-caption-container" in cls(x):
+                label = " ".join(title_text(c) for c in x if set(cls(c)) & {"os-title-label", "os-number"})
+                cap = next((c for c in x if "os-caption" in cls(c)), None)
+                x.attrib = {}
+                for c in list(x):
+                    x.remove(c)
+                x.tag = "p"
+                x.text = None
+                strong = ET.SubElement(x, "strong")
+                strong.text = label
+                if cap is not None:
+                    strong.tail = " "
+                    cap.tag = "span"
+                    x.append(cap)
+            if x.tag == "figure":
+                x.tag = "div"
+            # Quotation marks that OpenStax typeset inside math operators
+            # (<mo>,”</mo>) become math text, which converts cleanly.
+            if x.tag == "mo" and x.text and re.search("[“”‘’\"]", x.text):
+                x.tag = "mtext"
+        for x in list(e.iter()):
+            for c in list(x):
+                if c.tag == "annotation-xml":
+                    x.remove(c)
+        for m in [x for x in e.iter() if x.tag == "math"]:
+            for k, c in enumerate(list(m)):
+                new = self.tok(c)
+                if new is not c:
+                    new.tail = c.tail
+                    m.remove(c)
+                    m.insert(k, new)
+        # Footnotes: the reference mark becomes a token for #footnote[...];
+        # the note itself (an <aside>) is not printed in the text.
+        for parent in list(e.iter()):
+            for k, x in enumerate(list(parent)):
+                if x.tag == "a" and x.attrib.get("role") == "doc-noteref":
+                    aside = self.footnotes.get(x.attrib.get("href", "").lstrip("#"))
+                    tok = f"BRIDGEFN{len(self.fn_typ):05d}"
+                    body = ET.Element("span")
+                    if aside is not None:
+                        body.text = aside.text
+                        for c in aside:
+                            if c.attrib.get("data-type") != "footnote-number":
+                                body.append(copy.deepcopy(c))
+                    self.fn_typ[tok] = body
+                    span = ET.Element("span")
+                    span.text = tok
+                    span.tail = x.tail
+                    parent.remove(x)
+                    parent.insert(k, span)
+                elif x.tag == "aside":
+                    if x.tail:
+                        prev = parent[k - 1] if k > 0 else None
+                        if prev is not None:
+                            prev.tail = (prev.tail or "") + x.tail
+                        else:
+                            parent.text = (parent.text or "") + x.tail
+                    parent.remove(x)
+
+        # A bulleted list inside a table cell stays inside the cell.
+        for td in e.iter():
+            if td.tag in ("td", "th"):
+                for k, ul in enumerate(list(td)):
+                    if ul.tag == "ul":
+                        repl = []
+                        for li in ul:
+                            if li.tag != "li":
+                                continue
+                            br = ET.Element("br")
+                            br.tail = "• " + (li.text or "")
+                            repl.append(br)
+                            repl += list(li)
+                        if repl:
+                            repl[-1].tail = (repl[-1].tail or "") + (ul.tail or "")
+                        td.remove(ul)
+                        for j, r in enumerate(repl):
+                            td.insert(k + j, r)
+        # Images inside tables are sized to a cell, not to the page.
+        for t in e.iter("table"):
+            for img in t.iter("img"):
+                img.attrib["data-bridge-cell"] = "1"
+        for x in e.iter():
+            if x.tag == "a":
+                href = x.attrib.get("href", "")
+                if not href.startswith("http"):
+                    x.tag = "span"
+                    x.attrib.clear()
+            if x.tag in ("h3", "h4", "h5", "h6"):
+                x.tag = "p"
+                inner = list(x)
+                txt = x.text
+                x.text = None
+                for c in inner:
+                    x.remove(c)
+                strong = ET.SubElement(x, "strong")
+                strong.text = txt
+                for c in inner:
+                    strong.append(c)
+            if x.tag == "img":
+                tok = self.image(x)
+                x.tag = "span"
+                src = x.attrib
+                x.attrib = {}
+                x.text = tok
+        return e
+
+    def token(self, typ):
+        tok = f"BRIDGETOK{len(self.tokens):05d}"
+        self.tokens[tok] = typ
+        el = ET.Element("mi")
+        el.text = tok
+        return el
+
+    def tok(self, el, in_script=False):
+        """Bottom-up rewrite of MathML that pandoc gets wrong: fractions,
+        labelled braces, piecewise braces, empty scripts, and the column
+        spacing and side notes of aligned tables."""
+        scripted = el.tag in ("msup", "msub", "msubsup", "munder", "mover", "munderover")
+        for k, c in enumerate(list(el)):
+            new = self.tok(c, in_script or (scripted and k > 0))
+            if new is not c:
+                new.tail = c.tail
+                el.remove(c)
+                el.insert(k, new)
+        if el.tag == "munderover" and len(el) == 3 and "".join(el[1].itertext()).strip() == "∞" \
+                and "=" in "".join(el[2].itertext()):
+            # a few of OpenStax's sums have their limits swapped in the
+            # markup (k = 1 above, ∞ below); the printed book has them right
+            el[1], el[2] = el[2], el[1]
+        if el.tag == "mfrac" and len(el) == 2:
+            # full size, as the book prints it, except in an exponent or limit
+            f = f"frac({self.math(el[0])}, {self.math(el[1])})"
+            return self.token(f if in_script else f"display({f})")
+        if el.tag in ("msup", "msub") and len(el) == 2 and empty(el[1]):
+            return el[0]
+        if el.tag in ("mover", "munder") and len(el) == 2:
+            inner = el[0]
+            if inner.tag == "mrow" and len(inner) == 1:
+                inner = inner[0]
+            if inner.tag == el.tag and len(inner) == 2 and empty(inner[1]):
+                fn = "overbrace" if el.tag == "mover" else "underbrace"
+                return self.token(f"{fn}({self.math(inner[0])}, {self.math(el[1])})")
+        if el.tag == "mrow":
+            kids = [c for c in el if not empty(c)]
+            if len(kids) == 2 and kids[0].tag == "mo" and (kids[0].text or "").strip() == "{":
+                tab = single_table(kids[1])
+                if tab is not None:
+                    rows = self.table_rows(tab)
+                    tok = self.token("cases(" + ", ".join(rows) + ")")
+                    self.cases_rows[tok.text] = rows
+                    return tok
+            # OpenStax sometimes sets a piecewise function's conditions in a
+            # second table beside the brace: merge them into the cases, row by row.
+            ch = list(el)
+            for k, c in enumerate(ch):
+                if c.tag == "mi" and c.text in self.cases_rows:
+                    j = k + 1
+                    while j < len(ch) and (ch[j].tag == "mspace" or empty(ch[j])):
+                        j += 1
+                    tab = single_table(ch[j]) if j < len(ch) else None
+                    rows = self.cases_rows[c.text]
+                    if tab is not None:
+                        conds = self.table_rows(tab)
+                        if len(conds) == len(rows):
+                            merged = [f"{a} & {b}" for a, b in zip(rows, conds)]
+                            self.tokens[c.text] = "cases(" + ", ".join(merged) + ")"
+                            for x in ch[k + 1: j + 1]:
+                                el.remove(x)
+                    break
+        if el.tag == "mtable":
+            trs = [tr for tr in el if tr.tag == "mtr"]
+            if len(trs) == 1:  # a one-row table is just an expression
+                g = ET.Element("mrow")
+                for td in trs[0]:
+                    if td.tag == "mtd":
+                        if td.text and td.text.strip():
+                            t = ET.SubElement(g, "mtext")
+                            t.text = td.text
+                        g.extend(list(td))
+                return g
+            self.table_layout(el)
+        return el
+
+    def cell(self, td):
+        g = ET.Element("mrow")
+        g.text = td.text
+        g.extend(list(td))
+        return self.math(g)
+
+    def table_rows(self, tab):
+        return [" & ".join(self.cell(td) for td in tr if td.tag == "mtd") for tr in tab if tr.tag == "mtr"]
+
+    def note_markup(self, td):
+        """A side note as text markup: its words as text, its math inline."""
+        out, run = [], []
+
+        def flush():
+            if run:
+                g = ET.Element("mrow")
+                g.extend(run)
+                out.append("$" + self.math(g) + "$")
+                run.clear()
+        flat = []
+
+        def walk(el):
+            for c in el:
+                if c.tag == "mtext":
+                    flat.append(("t", c.text or ""))
+                elif c.tag in ("mrow",) and any(d.tag == "mtext" for d in c.iter()):
+                    walk(c)
+                elif c.tag == "mspace":
+                    flat.append(("t", " "))
+                else:
+                    flat.append(("m", c))
+        walk(td)
+        for kind, v in flat:
+            if kind == "m" and v.tag == "mo" and (v.text or "").strip() in {".", ",", ";", ":"}:
+                kind, v = "t", v.text.strip()
+            if kind == "t":
+                flush()
+                out.append(escape_content(v.replace("\u00a0", " ")))
+            else:
+                run.append(copy.deepcopy(v))
+        flush()
+        return re.sub(r"\s+", " ", "".join(out)).strip()
+
+    def table_layout(self, tab):
+        """Aligned table (a derivation or a value table): a side note per row
+        goes into one shared, left-aligned note column right after the
+        content; other columns that aren't joined by a relation get a gap."""
+        trs = [tr for tr in tab if tr.tag == "mtr"]
+        rows = []
+        for tr in trs:
+            cells = [td for td in tr if td.tag == "mtd"]
+            while cells and empty(cells[-1]):
+                cells.pop()
+            note = None
+            if len(cells) >= 2 and wordy(cells[-1]):
+                note = cells.pop()
+                while cells and empty(cells[-1]):
+                    cells.pop()
+            rows.append((tr, cells, note))
+        has_notes = any(n is not None for _, _, n in rows)
+        width = max((len(c) for _, c, _ in rows), default=0)
+        for tr, cells, note in rows:
+            for k, td in enumerate(cells):
+                if k > 0 and not empty(td) and not starts_rel(td) and not only_rel(cells[k - 1]):
+                    sp = ET.Element("mspace")
+                    sp.attrib["width"] = "1.5em"
+                    sp.tail = td.text
+                    td.text = None
+                    td.insert(0, sp)
+            for td in list(tr):
+                tr.remove(td)
+            for td in cells:
+                tr.append(td)
+            if not has_notes:
+                continue  # trailing empty cells are dropped; nothing to pad
+            for _ in range(width - len(cells)):
+                tr.append(ET.Element("mtd"))
+            if note is not None:
+                nid = f"{len(self.notes):05d}"
+                self.notes[nid] = self.note_markup(note)
+                td = ET.Element("mtd")
+                m = ET.SubElement(td, "mtext")
+                m.text = "BRIDGENOTE" + nid
+                tr.append(td)
+
+    def math(self, el):
+        """Typst math for one MathML element (no surrounding $)."""
+        html = "<html><body><p><math>" + ET.tostring(el, encoding="unicode") + "</math></p></body></html>"
+        r = run("pandoc", "-f", "html", "-t", "typst", inp=html)
+        return r.stdout.strip().strip("$").strip()
+
+    def image(self, img):
+        src = img.attrib["src"]
+        name = src.rsplit("/", 1)[-1]
+        data = fetch(f"{self.archive}/resources/{name}")
+        if data[:8] == b"\x89PNG\r\n\x1a\n":
+            ext = "png"
+        elif data[:2] == b"\xff\xd8":
+            ext = "jpg"
+        elif data[:4] == b"GIF8":
+            ext = "gif"
+        elif b"<svg" in data[:500]:
+            ext = "svg"
+        else:
+            fail(f"unknown image type for {name}")
+        fname = f"img-{name[:12]}.{ext}"
+        (self.unit_dir / fname).write_bytes(data)
+        fname = "/" + (self.unit_dir / fname).relative_to(ROOT).as_posix()  # root-relative
+        # Print size: OpenStax art is drawn for ~130 px per inch; never wider
+        # than the text, never taller than 3 inches.
+        w_px = int(img.attrib.get("width", "650"))
+        h_px = int(img.attrib.get("height", str(w_px // 2)))
+        width_in = min(6.5, w_px / 130, 3.4 * w_px / h_px)
+        cell = bool(img.attrib.get("data-bridge-cell"))
+        if cell:
+            width_in = min(max(width_in, 1.2), 1.6, 1.3 * w_px / h_px)
+        pct = round(width_in, 2)
+        tok = f"BRIDGEIMG{len(self.images):05d}"
+        self.images[tok] = (fname, pct, cell)
+        return tok
+
+    def convert(self, fragments):
+        """fragments: list of prepared elements (or HTML strings). Returns Typst strings."""
+        parts = []
+        for i, f in enumerate(fragments):
+            html = f if isinstance(f, str) else ET.tostring(f, encoding="unicode")
+            parts.append(f"<p>BRIDGECHUNK{i:05d}</p>\n{html}")
+        html = "<html><body>" + "\n".join(parts) + "</body></html>"
+        r = run("pandoc", "-f", "html", "-t", "typst", "--wrap=preserve", inp=html)
+        if r.returncode != 0:
+            fail(f"pandoc failed:\n{r.stderr}")
+        if r.stderr.strip():
+            self.warnings.append(r.stderr.strip())
+        out = re.split(r"^BRIDGECHUNK\d{5}\s*$", r.stdout, flags=re.M)[1:]
+        if len(out) != len(fragments):
+            fail("chunk markers lost in pandoc output")
+        return [self.clean(t) for t in out]
+
+    def clean(self, t):
+        t = t.replace("\u200b", "")  # zero-width spaces
+        # a dollar sign inside math: \$ (also keeps $-counting below correct)
+        t = re.sub(r'upright\("\$"\)\s*', r"\\$", t)
+        # pandoc's div wrappers shrink to their content; full width keeps
+        # display math centred on the text column.
+        t = t.replace("#block[", "#block(width: 100%)[")
+        # OpenStax aligns derivations as three columns (lhs | = | rhs), which
+        # pandoc writes as `lhs & = & rhs`; Typst alternates right/left
+        # alignment, so that would right-align the rhs. `lhs &= rhs` matches print.
+        t = re.sub(r"&\s*(=|<|>|≤|≥|≠|lt.eq|gt.eq|eq.not|approx|arrow.r.double)\s*&", r"&\1 ", t)
+        t = re.sub(r"^<[^<>\s]+>\s*$\n?", "", t, flags=re.M)  # labels on their own line
+        t = re.sub(r"<(?:fs-id|term-|page_|para-|list-|Example_|Figure_|Table_|ti_|eip-|CNX_)[^<>\s]*>", "", t)
+        # tokens built by tok(): pandoc spells a multi-letter <mi> as letters
+        tok_re = re.compile(r'(?:upright\(")?B ?R ?I ?D ?G ?E ?T ?O ?K ?(\d{5})(?:"\))?')
+        note_re = re.compile(r'(?:#h\([^)]*\)\s*)?upright\("BRIDGENOTE(\d{5})"\)')
+        t = re.sub(r"#h\((?:[2-9]|\d\d)(?:\.\d+)?em\)", "#h(1.5em)", t)
+
+        # A derivation's side note sits in its own left-aligned column. Typst
+        # alternates right/left alignment, so a note needs an odd number of
+        # `&` before it on its row; it is set small, unhyphenated, in a box.
+        def note_row(line):
+            m = note_re.search(line)
+            if not m:
+                return line
+            before = line[: m.start()]
+            amps = len(re.findall(r"(?<!\\)&", before))
+            # in a table a note starts its own left-aligned column; inside
+            # other math (e.g. a cases condition) it is just text
+            sep = "" if amps == 0 or amps % 2 == 1 else "&"
+            box = ('#box(width: 2.4in, align(left, par(justify: false, text(size: 0.88em, hyphenate: false, '
+                   'font: "New Computer Modern")[' + self.notes[m.group(1)] + '])))')
+            return before + sep + " #h(0.8em) " + box + note_row(line[m.end():])
+        # tokens and notes can hold each other: resolve until none are left
+        while tok_re.search(t) or note_re.search(t):
+            t = tok_re.sub(lambda m: self.tokens[f"BRIDGETOK{m.group(1)}"], t)
+            t = "\n".join(note_row(l) for l in t.split("\n"))
+
+        # numbers inside math: 216,000 and 1.4 as written, not "216, 000"
+        def fix_numbers(m):
+            # Thousands separators print as "216,000", not "216, 000". A
+            # number written as one token ("216,000") or a run of groups
+            # ("17,547,000,000") or an amount after $ is a number; a lone
+            # "3, 375" stays a pair of coordinates.
+            def join(g):
+                return re.sub(r"\\?,\s?", '","', g)
+            # a parenthesised pair of plain numbers is a point: keep its comma
+            m = re.sub(r"(\\\(\s*-?\s*[\d.]+)\s*\\,\s*(-?\s*[\d.]+\s*\\\))", r"\1 BRIDGEPAIR \2", m)
+            for _ in range(3):
+                m = re.sub(r"(\d),(\d{3})(?!\d)", r'\1","\2', m)
+            m = re.sub(r"(?<![\d.])\d{1,3}(?:\s?\\,\s?\d{3})+(?![\d.]?\d)", lambda x: join(x.group(0)), m)
+            m = m.replace(" BRIDGEPAIR ", "\\, ")
+            m = re.sub(r"(\d) \.(\d)", r"\1.\2", m)
+            m = re.sub(r"\\\$\s+(?=\d)", r"\\$", m)
+            # an en dash used as a minus sign
+            m = m.replace("dash.en", "-")
+            # brackets grow with what they hold: unescape a balanced pair
+            # unless it follows a script mark or a Typst function name
+            # (all or nothing, so pairs stay matched)
+            if m.count("\\(") == m.count("\\)") and m.count("\\(") > 0:
+                m2 = re.sub(r"(?<=\))\\\(", " (", m)  # after a call or bracket: a space ends it
+                m2 = re.sub(r"(?<![\^_A-Za-z])\\\(", "(", m2)
+                m2 = re.sub(r"\b(log|ln|sin|cos|tan|exp|det|max|min|[a-zA-Z])\\\(", r"\1(", m2)
+                if "\\(" not in m2:
+                    m = m2.replace("\\)", ")")
+            return m
+        def outside_strings(m):  # never touch text inside "..." in math
+            parts = re.split(r'("(?:[^"\\]|\\.)*")', m)
+            return "".join(x if i % 2 else fix_numbers(x) for i, x in enumerate(parts))
+        t = on_math(t, outside_strings)
+        # no space between a formula or a step note and its punctuation
+        t = re.sub(r'(?<!\\)\$ ([.,;:])(?=\s|$)', r"$\1", t)
+        t = re.sub(r'upright\("([^"]*)"\)[ \t]*([.,;:])(?=[ \t]*(?:\$|\\|&|\n|$))',
+                   lambda m: f'upright("{m.group(1)}{m.group(2)}")', t)
+        t = re.sub(r"(?<!\\)\$ - (axis|intercept|coordinate|values?)", r"$-\1", t)
+        t = re.sub(r"(?<!\\)\$ (th|st|nd|rd)\b", r"$\1", t)
+        # a lettered part: one space after its letter
+        t = re.sub(r"([ⓐ-ⓩ])[ \t]*", lambda m: f'#part("{chr(ord(m.group(1)) - ord("ⓐ") + ord("a"))}")', t)
+        # table cells read left-aligned, as in the book
+        t = re.sub(r"align: \((?:auto, ?)+\)", "align: left", t)
+
+        # footnotes
+        for tok, body in list(self.fn_typ.items()):
+            if tok in t:
+                if not isinstance(body, str):
+                    body = re.sub(r"\s*\n\s*", " ", self.convert([body])[0]).strip()
+                    body = re.sub(r"^#block\(width: 100%\)\[(.*)\]$", r"\1", body).strip()
+                    self.fn_typ[tok] = body
+                t = t.replace(tok, "#footnote[" + body + "]")
+        for tok, (fname, pct, cell) in self.images.items():
+            if tok in t:
+                block = re.compile(r"^\s*" + tok + r"\s*$", re.M)
+                if cell:
+                    t = t.replace(tok, f'#box(image("{fname}", width: {pct}in))')
+                elif block.search(t):
+                    # a figure keeps with its caption, and never outgrows its column
+                    t = block.sub(f'#block(sticky: true, fig("{fname}", {pct}in))', t)
+                else:
+                    t = t.replace(tok, f'#box(image("{fname}", height: 1.2em))')
+        return t.strip()
+
+
+RELATIONS = {"=", "<", ">", "≤", "≥", "≈", "≠", "⇒", "→", "<=", ">="}
+
+
+def empty(el):
+    return not re.sub(r"[\s\u200b]", "", "".join(el.itertext()))
+
+
+def single_table(el):
+    """The mtable inside el, unwrapping mrows and one-cell tables around it."""
+    while True:
+        if el.tag == "mrow" and len([c for c in el if not empty(c)]) == 1:
+            el = next(c for c in el if not empty(c))
+        elif el.tag == "mtable":
+            trs = [tr for tr in el if tr.tag == "mtr"]
+            tds = [td for td in trs[0] if td.tag == "mtd"] if len(trs) == 1 else []
+            inner = None
+            if len(tds) == 1:
+                kids = [c for c in tds[0] if not empty(c)]
+                if len(kids) == 1 and kids[0].tag in ("mrow", "mtable"):
+                    inner = single_table(kids[0])
+            return inner if inner is not None else el
+        else:
+            return None
+
+
+def leaves_of(el):
+    return [x for x in el.iter() if len(x) == 0 and x.tag in ("mi", "mn", "mo", "mtext", "ms")]
+
+
+def wordy(el):
+    """A table cell that reads as a note: it has words in text, not just math."""
+    return any(x.tag == "mtext" and re.search(r"[A-Za-z]{3,}", x.text or "") for x in el.iter())
+
+
+def text_only(el):
+    return all(x.tag == "mtext" or (x.tag == "mo" and (x.text or "").strip() in {".", ",", ";", ":"}) for x in leaves_of(el))
+
+
+def starts_rel(el):
+    lv = [x for x in leaves_of(el) if (x.text or "").strip()]
+    return bool(lv) and lv[0].tag == "mo" and lv[0].text.strip() in RELATIONS
+
+
+def only_rel(el):
+    lv = [x for x in leaves_of(el) if (x.text or "").strip()]
+    return len(lv) == 1 and lv[0].tag == "mo" and lv[0].text.strip() in RELATIONS
+
+
+def on_math(t, f):
+    """Apply f to the inside of every $...$ span of Typst text t."""
+    parts = re.split(r"(?<!\\)\$", t)
+    return "$".join(f(p) if i % 2 else p for i, p in enumerate(parts))
+
+
+# ---------------------------------------------------------------- chunks
+
+
+class Chunk:
+    def __init__(self, kind, typ, text, sub, height=0.0):
+        self.kind = kind  # heading | block | exercise
+        self.typ = typ
+        self.text = text  # plain prose, for page matching
+        self.sub = sub  # subsection title this chunk belongs to
+        self.height = height
+        self.env = None  # for kind "envpart": (env number, label, title, part index)
+        self.part = None  # "reading" or "exercises"
+
+
+ENV_OVERHEAD = 45.0  # pt: a panel's padding and spacing, added to its first part
+
+
+def leaves(el):
+    """Top-level blocks of an environment's body, so a long example can
+    continue on the next sheet between blocks. Containers are unwrapped;
+    equations, figures, tables and anything holding inline text stay whole."""
+    whole = {"p", "ul", "ol", "table", "figure", "pre", "blockquote", "img", "span", "math"}
+    out = []
+    for c in el:
+        dt = c.attrib.get("data-type", "")
+        container = (
+            c.tag in ("div", "section")
+            and len(c) > 0
+            and not (c.text or "").strip()
+            and dt not in ("equation",)
+            and not set(cls(c)) & {"os-figure", "os-table"}
+            and all(x.tag not in ("span", "math", "a", "em", "strong", "sub", "sup") for x in c)
+        )
+        if container:
+            out += leaves(c)
+        else:
+            out.append(c)
+    return out
+
+
+def place_resources(reading, topic):
+    """Further resources go inline: each item of resources/<topic>.toml after
+    the sub-section named by its `anchor` (before the next sub-section), or,
+    with no anchor, after the section's introduction."""
+    text = (ROOT / "resources" / f"{topic}.toml").read_text()
+    items = re.split(r"^\[\[item\]\]\s*$", text, flags=re.M)[1:]
+    anchors = [(re.search(r'^anchor = "(.*)"$', it, re.M) or [None, ""])[1] for it in items]
+    subs = {c.sub for c in reading if c.kind == "heading" and c.typ.startswith("== ")}
+    for i, a in enumerate(anchors):
+        if a and a not in subs:
+            fail(f"resources/{topic}.toml item {i}: anchor {a!r} is not a sub-section of this section")
+    out, i = [], 0
+
+    def flush(sub):
+        for k, a in enumerate(anchors):
+            if a == sub:
+                out.append(Chunk("block", f'#resource("{topic}", {k})', "", sub))
+    current = ""  # the introduction
+    for c in reading:
+        if c.kind == "heading" and c.typ.startswith("== "):
+            flush(current)
+            current = c.sub
+        out.append(c)
+    flush(current)
+    return out
+
+
+
+
+def sentences(t):
+    """A plain paragraph split into sentences, or [] if it isn't plain prose
+    (math between $...$ is never split; anything block-like isn't prose)."""
+    if re.search(r"^\s*#|\n\s*\n|\$ ", t) or "#block" in t or "#env" in t:
+        return []
+    out, cur, in_math = [], "", False
+    i = 0
+    while i < len(t):
+        ch = t[i]
+        cur += ch
+        if ch == "$" and (i == 0 or t[i - 1] != "\\"):
+            in_math = not in_math
+        elif not in_math and ch in ".?!" and i + 2 < len(t) and t[i + 1] == " " and t[i + 2].isupper():
+            out.append(cur.strip())
+            cur = ""
+        i += 1
+    if cur.strip():
+        out.append(cur.strip())
+    return out if len(out) > 1 else []
+
+
+def strip_strong(t):
+    """A heading converted for use as a label: drop pandoc's #strong wrapper."""
+    t = t.strip()
+    m = re.fullmatch(r"#strong\[(.*)\]", t, re.S)
+    return m.group(1) if m else t
+
+
+def render(chunks):
+    """Typst for a sheet's chunks; consecutive parts of one environment are
+    set as one panel, labelled "(continued)" when it began on an earlier sheet."""
+    out, i = [], 0
+    while i < len(chunks):
+        c = chunks[i]
+        if c.kind != "envpart":
+            # exercise instructions keep with the exercise they introduce
+            if c.kind == "lead":
+                out.append(f"#block(sticky: true)[\n{c.typ}\n]")
+            elif getattr(c, "float", False):
+                out.append(f"#floating[\n{c.typ}\n]")
+            else:
+                out.append(c.typ)
+            i += 1
+            continue
+        num, label, title, idx = c.env
+        parts = []
+        while i < len(chunks) and chunks[i].kind == "envpart" and chunks[i].env[0] == num:
+            t = chunks[i].typ
+            if re.match(r"(#block\(width: 100%\)\[\s*)*[ⓐ-ⓩ]", t.strip()):
+                t = f"#block(breakable: false)[\n{t}\n]"  # a lettered part never splits
+            elif getattr(chunks[i], "sticky", False):
+                t = f"#block(sticky: true)[{t}]"  # "Solution", "Analysis": keep with what follows
+            parts.append(t)
+            i += 1
+        lab = label + (" (continued)" if idx > 0 else "")
+        tt = f", title: [{title}]" if title and idx == 0 else ""
+        out.append(f"#env([{lab}]{tt})[\n" + "\n\n".join(parts) + "\n]")
+    return "\n\n".join(out)
+
+
+def reading_chunks(page, conv, answers, sid, ak_label):
+    """Chunks for everything before the section exercises."""
+    items = []  # (kind, element-or-html, text, sub, extra)
+    sub = None
+
+    def add_children(parent, depth):
+        nonlocal sub
+        for c in parent:
+            k = cls(c)
+            dt = c.attrib.get("data-type", "")
+            if "os-eos" in k or c.tag == "aside":
+                continue
+            if c.tag == "h2" and dt == "document-title":
+                continue
+            if c.tag == "section":
+                h = c.find("h3") if c.find("h3") is not None else c.find("h4")
+                title = title_text(h) if h is not None else ""
+                level = "==" if depth == 0 else "==="
+                if depth == 0:
+                    sub = title
+                items.append(("heading", f"<p>{level} TITLE</p>", title, sub, (level, h)))
+                rest = [x for x in c if x is not h]
+                holder = ET.Element("div")
+                holder.extend(rest)
+                add_children(holder, depth + 1)
+                continue
+            if dt == "abstract":
+                items.append(("env", c, text_of(c), sub, ("Learning Objectives", None)))
+                continue
+            if dt == "example":
+                items.append(("example", c, text_of(c), sub, None))
+                continue
+            if dt == "note":
+                head = c.find("h3")
+                label = title_text(head) if head is not None else c.attrib.get("data-label", "")
+                if "try" in k:
+                    items.append(("tryit", c, text_of(c), sub, label))
+                else:
+                    items.append(("env", c, text_of(c), sub, (label, head)))
+                continue
+            items.append(("block", c, text_of(c), sub, None))
+
+    add_children(page, 0)
+
+    frags, plan = [], []
+    for kind, el, text, s, extra in items:
+        if kind == "heading":
+            level, h = extra
+            hh = conv.prepare(h) if h is not None else ET.fromstring("<p/>")
+            hh.tag = "span"
+            for x in hh.iter():
+                if x.tag == "strong":
+                    x.tag = "span"
+            frags.append(hh)
+            plan.append((kind, level, text, s))
+        elif kind == "env":
+            label, head = extra
+            body = conv.prepare(el)
+            for x in list(body):
+                if x.tag in ("h3", "p") and title_text(x) == label and x is list(body)[0]:
+                    body.remove(x)
+            # drop the note's own title element (already the label)
+            for x in list(body):
+                if x.tag == "p" and len(x) and x[0].tag == "strong" and title_text(x) == label:
+                    body.remove(x)
+                    break
+            parts = leaves(body)
+            if head is not None:  # the label may hold math: convert it
+                hs = conv.prepare(head)
+                hs.tag = "span"
+                frags.append(hs)
+            frags += parts
+            plan.append(("env", (label, head is not None, False, len(parts)), text, s))
+        elif kind == "example":
+            h = el.find("h3")
+            label = title_text(h) if h is not None else "Example"
+            if h is not None:
+                el.remove(h)
+            t4 = None
+            for x in el.iter():
+                if x.tag == "h4" and x.attrib.get("data-type") == "title":
+                    t4 = x
+                    break
+            if t4 is not None:
+                for x in el.iter():
+                    if t4 in list(x):
+                        x.remove(t4)
+                        break
+                ts = conv.prepare(t4)  # the title may hold math: convert it
+                ts.tag = "span"
+                frags.append(ts)
+            parts = leaves(conv.prepare(el))
+            frags += parts
+            plan.append(("env", (label, False, t4 is not None, len(parts)), text, s))
+        elif kind == "tryit":
+            ex = el.find(".//div[@data-type='exercise']")
+            prob = ex.find("div[@data-type='problem']")
+            sol = answers.get(ex.attrib["id"])
+            if sol is None:
+                fail(f"no answer found for {extra}")
+            frags.append(conv.prepare(prob))
+            frags.append(conv.prepare(sol))
+            plan.append((kind, extra, text, s))
+        else:
+            frags.append(conv.prepare(el))
+            is_fig = el.tag == "figure" or "os-figure" in cls(el) or el.find(".//figure") is not None
+            plan.append((kind, "figure" if is_fig else None, text, s))
+
+    typs = conv.convert(frags)
+    chunks, i, envs = [], 0, 0
+    for kind, extra, text, s in plan:
+        if kind == "env":
+            label, label_frag, title_frag, n = extra
+            if label_frag:
+                label = strip_strong(typs[i])
+                i += 1
+            else:
+                label = escape_content(label)
+            title = None
+            if title_frag:
+                title = strip_strong(typs[i])
+                i += 1
+            envs += 1
+            media = "media" in label.lower()
+            for j in range(n):
+                t = typs[i + j]
+                if media:  # links on paper: each gets a QR code
+                    t = re.sub(r'#link\("([^"]+)"\)\[', r'#qrlink("\1")[', t)
+                c = Chunk("envpart", t, text if j == 0 else "", s)
+                c.env = (envs, label, title, j)
+                # a bare label ("Solution") always stays with what follows it
+                c.sticky = re.fullmatch(r"(?:#block\(width: 100%\)\[\s*)*#strong\[[^\]]*\]\s*\]*", c.typ.strip()) is not None
+                chunks.append(c)
+            i += n
+            continue
+        t = typs[i]
+        i += 1
+        if kind == "heading":
+            chunks.append(Chunk("heading", f"{extra} {one_line(t)}", text, s))
+        elif kind == "tryit":
+            sol = typs[i]
+            i += 1
+            chunks.append(Chunk("block", exercise_typ(sid, extra, t, sol), text, s))
+        else:
+            c = Chunk("block", t, text, s)
+            c.float = extra == "figure" and "fig(" in t
+            chunks.append(c)
+    return chunks
+
+
+def key_exercises(project, sid, sec_num):
+    """The exercise numbers chosen as key for this section, from
+    <project>/key-exercises.toml: [<source-id>."<section>"] exercises = [...]."""
+    f = project / "key-exercises.toml"
+    if not f.exists():
+        return set()
+    r = run("typst", "eval", f'toml("/{f.relative_to(ROOT).as_posix()}")', "--root", str(ROOT))
+    if r.returncode != 0:
+        fail(f"reading {f} failed:\n{r.stderr}")
+    return set(json.loads(r.stdout).get(sid, {}).get(sec_num, {}).get("exercises", []))
+
+
+def exercise_chunks(page, conv, answers, sid, keys=frozenset()):
+    """Chunks for the section exercises that have answers, with the
+    instructions, figures and tables that introduce them; also the count
+    of exercises left out for lack of an answer."""
+    eos = None
+    for x in page.iter():
+        if "os-section-exercises-container" in cls(x):
+            eos = x
+            break
+    if eos is None:
+        return [], 0, ""
+    title = title_text(eos.find("h3"))
+    frags, plan, omitted = [], [], 0
+    for cat in eos.iter("section"):
+        h = cat.find("h4")
+        if h is None:
+            continue
+        cname = title_text(h)
+        # Runs of (lead elements, exercises). A lead is the instructions,
+        # figures and tables before a group of exercises. Every exercise is
+        # kept: later ones often build on earlier ones.
+        groups, lead = [], []
+        for x in cat:
+            if x is h:
+                continue
+            if x.attrib.get("data-type") == "exercise":
+                if "os-hasSolution" not in cls(x):
+                    omitted += 1  # kept, but the book gives no answer
+                if lead or not groups:
+                    groups.append((lead, []))
+                    lead = []
+                groups[-1][1].append(x)
+            else:
+                lead.append(x)
+        if not groups:
+            continue
+        plan.append(("heading", cname))
+        for ld, exs in groups:
+            for el in ld:
+                frags.append(conv.prepare(el))
+                plan.append(("lead", text_of(el), cname))
+            for x in exs:
+                prob = x.find("div[@data-type='problem']")
+                num = prob.find("*[@class='os-number']")
+                n = title_text(num) if num is not None else "?"
+                for y in list(prob):
+                    if y is num or "os-divider" in cls(y):
+                        prob.remove(y)
+                sol = answers.get(x.attrib["id"])
+                frags.append(conv.prepare(prob))
+                if sol is not None:
+                    frags.append(conv.prepare(sol))
+                plan.append(("exercise", n, cname, text_of(prob), sol is not None))
+    typs = conv.convert(frags)
+    # as with the section title, the source's section number stays in the citation
+    shown = re.sub(r"^\d+(\.\d+)*\s+", "", title)
+    chunks, i = [Chunk("heading", f"== {shown}", title, title)], 0
+    head, leads = None, []  # the category heading and instructions in force
+    for p in plan:
+        if p[0] == "heading":
+            head, leads = Chunk("heading", f"=== {p[1]}", p[1], p[1]), []
+            chunks.append(head)
+        elif p[0] == "lead":
+            if chunks[-1].kind == "exercise":
+                leads = []
+            lead = Chunk("lead", typs[i], p[1], p[2])
+            lead.context = [head] + leads  # repeated on a sheet that starts with it
+            leads.append(lead)
+            chunks.append(lead)
+            i += 1
+        else:
+            _, n, cname, text, has_sol = p
+            prob = typs[i]
+            sol = typs[i + 1] if has_sol else None
+            i += 2 if has_sol else 1
+            c = Chunk("exercise", exercise_typ(sid, f"Exercise {n}", prob, sol, int(n) in keys), text, cname)
+            c.num, c.cat, c.nums = n, cname, [n]
+            c.prob = unwrap(prob)
+            c.context = [head] + leads  # repeated on a sheet where this group continues
+            chunks.append(c)
+    return exercise_rows(chunks), omitted, title
+
+
+def one_line(t):
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def typ_str(s):
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def escape_content(s):
+    return re.sub(r"([\[\]#*_$@<>\\`])", r"\\\1", s)
+
+
+def unwrap(t):
+    """Drop pandoc's full-width block wrappers around a single paragraph, so
+    an exercise's number runs into its text as in a printed book."""
+    t = t.strip()
+    while True:
+        m = re.fullmatch(r"#block\(width: 100%\)\[(.*)\]", t, re.S)
+        if not m or m.group(1).count("[") != m.group(1).count("]"):
+            return t
+        t = m.group(1).strip()
+
+
+def exercise_typ(sid, at, prob, sol, key=False):
+    so = "" if sol is None else f", solution: [\n{sol}\n]"
+    k = ", key: true" if key else ""
+    return f"#exercise(source: {typ_str(sid)}, at: {typ_str(at)}{k}{so})[{unwrap(prob)}]"
+
+
+def short_exercise(c):
+    """Short enough to set two or three to a row: plain text or inline
+    math, with no figure, table, display math or line break."""
+    t = getattr(c, "prob", None)
+    if t is None or re.search(r"image\(|table\(|#block|cases\(|\$ |\\\n|\n\n", t):
+        return 0
+    n = len(c.text)
+    return 3 if n <= 30 else 2 if n <= 70 else 0
+
+
+def exercise_rows(chunks):
+    """Runs of short exercises become rows of 2 or 3, one chunk per row, so
+    they are measured and packed as they will print."""
+    out, run = [], []
+
+    def flush():
+        while run:
+            cols = min(short_exercise(c) for c in run[:3]) if len(run) >= 3 else min(short_exercise(c) for c in run[:2])
+            cols = max(cols, 2)
+            row, rest = run[:cols], run[cols:]
+            if len(row) == 1:
+                out.append(row[0])
+            else:
+                c = Chunk("exercise", f"#exrow({cols}, " + ", ".join(f"[{x.typ}]" for x in row) + ")", " ".join(x.text for x in row), row[0].sub)
+                c.num, c.cat, c.context = row[0].num, row[0].cat, row[0].context
+                c.nums = [n for x in row for n in x.nums]
+                out.append(c)
+            run[:] = rest
+
+    for c in chunks:
+        if c.kind == "exercise" and short_exercise(c):
+            run.append(c)
+            continue
+        flush()
+        out.append(c)
+    flush()
+    return out
+
+
+# ---------------------------------------------------------------- PDF pages
+
+
+def norm(s):
+    s = unicodedata.normalize("NFKC", s).lower()
+    return re.sub(r"[^a-z0-9]", "", s)
+
+
+class Pdf:
+    def __init__(self, path):
+        txt = run("pdftotext", "-layout", str(path), "-").stdout
+        self.pages = txt.split("\f")
+        self.norm = [norm(p) for p in self.pages]
+        self.labels = [self.label(p) for p in self.pages]
+
+    @staticmethod
+    def label(p):
+        for line in p.splitlines():
+            if line.strip():
+                m = re.match(r"^\s*(\d+)\s", line) or re.search(r"\s(\d+)\s*$", line)
+                return m.group(1) if m else None
+        return None
+
+    def find(self, text, lo, hi, last=False):
+        """Index of the first PDF page in [lo, hi) containing a fragment of text."""
+        n = norm(text)
+        if len(n) < 12:
+            return None
+        frags = [n[-40:], n[-60:-20]] if last else [n[:40], n[20:60]]
+        for f in frags:
+            if len(f) < 12:
+                continue
+            for i in range(lo, min(hi, len(self.pages))):
+                if f in self.norm[i]:
+                    return i
+        return None
+
+    def exercise_page(self, n, lo, hi):
+        """Index of the first page in [lo, hi) where exercise number n starts a line."""
+        pat = re.compile(r"(?m)(?:^|\s)" + re.escape(n) + r"\.(?:\s|$)")
+        for i in range(lo, min(hi, len(self.pages))):
+            if pat.search(self.pages[i]):
+                return i
+        return None
+
+    def start_of(self, heading, after=0):
+        """PDF page index where a section starts: its heading followed by its
+        learning objectives (not the chapter outline, which lists headings)."""
+        h = norm(heading)
+        for i in range(after, len(self.pages)):
+            # the running header repeats the title, so check every occurrence
+            for m in re.finditer(re.escape(h), self.norm[i]):
+                if "learningobjectives" in self.norm[i][m.end(): m.end() + 40]:
+                    return i
+        return None
+
+    def span(self, start, sec_num):
+        """Pages from `start` up to the next numbered heading of another
+        section; returns a printed-page string."""
+        end = start
+        for i in range(start, min(start + 30, len(self.pages))):
+            lines = [l.strip() for l in self.pages[i].splitlines() if l.strip()]
+            hits = [k for k, l in enumerate(lines)
+                    if re.match(r"^(\d+\.\d+) [A-Z]", l) and not l.startswith(sec_num + " ") and k > 0]
+            if i > start and hits:
+                end = i - 1 if hits[0] <= 3 else i
+                break
+            end = i
+        a, b = self.labels[start], self.labels[end]
+        return f"p. {a}" if a == b else f"pp. {a}–{b}"
+
+    def first(self, phrase, after=0):
+        p = norm(phrase)
+        for i in range(after, len(self.pages)):
+            if p in self.norm[i]:
+                return i
+        return None
+
+
+def page_range(pdf, chunks, lo, hi):
+    """(printed-page string or None, index of the first page found)."""
+    a = next((p for c in chunks for p in [pdf.find(c.text, lo, hi)] if p is not None), None)
+    b = next((p for c in reversed(chunks) for p in [pdf.find(c.text, a if a is not None else lo, hi, last=True)] if p is not None), None)
+    if a is None and b is None:
+        return None, lo
+    a = a if a is not None else b
+    b = b if b is not None and b >= a else a
+    la, lb = pdf.labels[a], pdf.labels[b]
+    return (f"p. {la}" if la == lb else f"pp. {la}–{lb}"), a
+
+
+# ---------------------------------------------------------------- measuring and packing
+
+
+def measure(chunks, sid, build_dir):
+    body = []
+    for i, c in enumerate(chunks):
+        body.append(f"#metadata({i}) <bridge-measure>")
+        body.append(c.typ)
+    body.append(f"#metadata({len(chunks)}) <bridge-measure>")
+    doc = (
+        '#import "/template/bridge.typ": *\n#show: binder\n#set page(height: auto)\n'
+        f'#excerpt({typ_str(sid)}, at: "measure")[\n' + "\n\n".join(body) + "\n]\n"
+    )
+    f = build_dir / "measure.typ"
+    f.write_text(doc)
+    r = run("typst", "eval", "query(<bridge-measure>).map(m => m.location().position().y.pt())",
+            "--in", str(f), "--root", str(ROOT))
+    if r.returncode != 0:
+        fail(f"measuring failed:\n{r.stderr}")
+    ys = json.loads(r.stdout)
+    for i, c in enumerate(chunks):
+        c.height = ys[i + 1] - ys[i]
+        if c.kind == "envpart" and c.env[3] == 0:
+            c.height += ENV_OVERHEAD
+
+
+def pack(chunks):
+    sheets, cur, used = [], [], 0.0
+    for c in chunks:
+        if cur and used + c.height > CAPACITY:
+            sheets.append(cur)
+            cur, used = [], 0.0
+        cur.append(c)
+        used += c.height
+    if cur:
+        sheets.append(cur)
+    return fix_headings(sheets)
+
+
+def fix_headings(sheets):
+    """A sheet never ends with a heading, exercise instructions or a bare
+    label: they move forward with what they introduce. A box is never split
+    so that a single block of it stands alone on either side of a sheet
+    boundary: a lone opening block moves forward, and a lone closing block
+    takes the block before it along."""
+    for k in range(len(sheets) - 1):
+        while sheets[k] and (sheets[k][-1].kind in ("heading", "lead") or getattr(sheets[k][-1], "sticky", False)):
+            sheets[k + 1].insert(0, sheets[k].pop())
+        if not sheets[k] or not sheets[k + 1]:
+            continue
+        last, nxt = sheets[k][-1], sheets[k + 1][0]
+        if last.kind == "envpart" and nxt.kind == "envpart" and last.env[0] == nxt.env[0]:
+            num = last.env[0]
+            before = sum(1 for c in sheets[k] if c.kind == "envpart" and c.env[0] == num)
+            after = sum(1 for c in sheets[k + 1] if c.kind == "envpart" and c.env[0] == num)
+            if before == 1 and len(sheets[k]) > 1:
+                sheets[k + 1].insert(0, sheets[k].pop())
+            elif after == 1 and before > 2:
+                sheets[k + 1].insert(0, sheets[k].pop())
+    return [s for s in sheets if s]
+
+
+# ---------------------------------------------------------------- main
+
+
+SECTION_BREAK = "#pagebreak(weak: true)\n"
+
+
+def main():
+    if len(sys.argv) not in (6, 7):
+        fail("usage: bin/import-openstax <source-id> <page-uuid> <project-dir> <unit-folder> <first-sheet> [resources-topic]")
+    topic = sys.argv[6] if len(sys.argv) == 7 else None
+    if topic and not (ROOT / "resources" / f"{topic}.toml").exists():
+        fail(f"resources/{topic}.toml does not exist")
+    sid, page_uuid, project, unit_dir, first = sys.argv[1:6]
+    project, unit_dir = Path(project).resolve(), Path(unit_dir).resolve()
+    if not re.fullmatch(r"[1-9][0-9]*", first):
+        fail("first sheet must be a whole number")
+    first = int(first)
+    if project not in unit_dir.parents:
+        fail("unit folder must be inside the project")
+    src = source_info(sid)
+    unit_dir.mkdir(parents=True, exist_ok=True)
+    lib = project / "library" / sid
+    lib.mkdir(parents=True, exist_ok=True)
+    build = project / "build"
+    build.mkdir(exist_ok=True)
+
+    # 1. fetch
+    page_json = json.loads(fetch(f"{src['archive']}/contents/{src['book']}:{page_uuid}.json"))
+    (lib / f"{page_uuid}.xhtml").write_text(page_json["content"])
+    page_root = strip_ns(ET.fromstring(page_json["content"]))
+    page = page_root.find(".//div[@data-type='page']")
+    sec_title = title_text(page.find("h2"))
+    num_m = re.match(r"^(\d+\.\d+)\s+(.*)$", sec_title)
+    sec_num, sec_name = num_m.groups() if num_m else ("", sec_title)
+    web = src["web"] + page_json["slug"]
+
+    ak_uuid = None
+    for a in page.iter("a"):
+        if a.attrib.get("data-page-fragment", "").endswith("-solution"):
+            ak_uuid = a.attrib["data-page-uuid"]
+            break
+    answers = {}
+    ak_title = ""
+    if ak_uuid:
+        ak_json = json.loads(fetch(f"{src['archive']}/contents/{src['book']}:{ak_uuid}.json"))
+        (lib / f"{ak_uuid}.xhtml").write_text(ak_json["content"])
+        ak = strip_ns(ET.fromstring(ak_json["content"]))
+        ak_title = re.sub(r"<[^>]+>", "", ak_json["title"]).strip()
+        for s in ak.iter("div"):
+            if s.attrib.get("data-type") == "solution" and s.attrib.get("id", "").endswith("-solution"):
+                body = s.find("div[@class='os-solution-container']")
+                answers[s.attrib["id"][: -len("-solution")]] = body if body is not None else s
+
+    # PDF (cached outside git)
+    cache = build / "cache"
+    cache.mkdir(exist_ok=True)
+    pdf_path = cache / f"{sid}.pdf"
+    if not pdf_path.exists():
+        pdf_path.write_bytes(fetch(src["pdf"]))
+    pdf = Pdf(pdf_path)
+    p0 = pdf.start_of(sec_title)
+    if p0 is None:
+        fail(f"section '{sec_title}' not found in the PDF")
+    p_end = p0 + 80
+    ak0 = pdf.first("Answer Key", after=p0)
+    ak_sec = pdf.first(f"{sec_num} {sec_name}", after=ak0) if ak0 else None
+    ak_ex = pdf.first(f"{sec_num} Section Exercises", after=ak0) if ak0 else None
+
+    def ak_pages(start):
+        return pdf.span(start, sec_num) if start is not None else "page not found"
+
+    # 2–4. chunks
+    conv = Converter(unit_dir, src["archive"])
+    conv.footnotes = {a.attrib["id"]: a for a in page.iter("aside") if a.attrib.get("id")}
+    # the book's name above the section title: two books can both have a §1.2
+    # the source's section number stays in the citation, not in the title:
+    # the binder orders sections its own way
+    reading = [Chunk("heading", f"= {sec_name}", sec_title, None)]
+    reading += reading_chunks(page, conv, answers, sid, ak_title)
+    keys = key_exercises(project, sid, sec_num)
+    exercises, omitted, ex_title = exercise_chunks(page, conv, answers, sid, keys)
+    have = {int(n) for c in exercises if c.kind == "exercise" for n in c.nums}
+    if keys - have:
+        fail(f"key-exercises.toml names exercises §{sec_num} doesn't have: {sorted(keys - have)}")
+
+    # 5. measure and pack
+    # The exercises continue on the sheet where the reading ends; a sheet
+    # holding both is written as two excerpts, each with its own citation.
+    if topic:
+        reading = place_resources(reading, topic)
+    measure(reading, sid, build)
+    for c in reading:
+        c.part = "reading"
+    if exercises:
+        measure(exercises, sid, build)
+        for c in exercises:
+            c.part = "exercises"
+    sheets = pack(reading + exercises)
+
+    cursor = [p0]
+    ex_pdf = pdf.first(f"{sec_num} Section Exercises", after=p0) or p0
+    ex_cursor = [ex_pdf]
+
+    # the section as a whole, printed once where it begins
+    first_page = pdf.labels[p0]
+    nums_all = [c.num for c in exercises if c.kind == "exercise"]
+    end = pdf.exercise_page(nums_all[-1], ex_pdf, ex_pdf + 20) if nums_all else None
+    last_page = pdf.labels[end] if end is not None else None
+    section_cite = f"§{sec_num} {sec_name}, " + (
+        f"pp. {first_page}–{last_page}" if last_page and last_page != first_page else f"p. {first_page}")
+
+    def at_for(kind, chunks):
+        pages, cursor[0] = page_range(pdf, chunks, cursor[0], p_end)
+        if kind == "reading":
+            subs = []
+            for c in chunks:
+                if c.kind == "heading" and c.sub is None:
+                    continue  # the section title itself
+                name = c.sub or "introduction"
+                if name not in subs:
+                    subs.append(name)
+            if chunks[0].sub and chunks[0].kind != "heading" and subs and subs[0] == chunks[0].sub:
+                subs[0] += " (cont.)"
+            what = "; ".join(subs) if subs else "introduction"
+            s = f"§{sec_num} {sec_name}: {what}"
+            if pages:
+                s += f", {pages}"
+            return s
+        nums = [n for c in chunks if c.kind == "exercise" for n in c.nums]
+        if not nums:
+            return f"§{ex_title}"
+        a = pdf.exercise_page(nums[0], ex_cursor[0], ex_pdf + 20)
+        b = pdf.exercise_page(nums[-1], a if a is not None else ex_cursor[0], ex_pdf + 20)
+        if b is not None:
+            ex_cursor[0] = b
+        pages = None
+        if a is not None and b is not None:
+            la, lb = pdf.labels[a], pdf.labels[b]
+            pages = f"p. {la}" if la == lb else f"pp. {la}–{lb}"
+        cats = []
+        for c in chunks:
+            if c.kind == "exercise":
+                if not cats or cats[-1][0] != c.cat:
+                    cats.append([c.cat, c.num, c.num])
+                cats[-1][2] = c.num
+        what = ", ".join(f"{c} {a}" + (f"–{b}" if b != a else "") for c, a, b in cats)
+        s = f"§{ex_title}: {what}"
+        if pages:
+            s += f", {pages}"
+        return s
+
+    def sheet_text(chunks, at_of):
+        parts = [c.typ for c in chunks if c.part == "fixed"]  # the previous section's end
+        for part in ("reading", "exercises"):
+            these = [c for c in chunks if c.part == part]
+            if not these:
+                continue
+            shown = list(these)
+            if getattr(these[0], "context", None):
+                # a group continuing from the previous sheet: repeat its
+                # category heading and instructions (verbatim) here
+                rep = []
+                for c in these[0].context:
+                    if c is None or c in these:
+                        continue
+                    if c.kind == "heading":
+                        c = Chunk("heading", c.typ + " (continued)", "", c.sub)
+                    rep.append(c)
+                shown = rep + shown
+            opens = any(c is reading[0] for c in these)  # holds the section title
+            cite = f", cite: {typ_str(section_cite)}" if opens else ""
+            parts.append(
+                f"#excerpt({typ_str(sid)}, at: {typ_str(at_of(part, these))}, url: {typ_str(web)}{cite})[\n{render(shown)}\n]\n"
+            )
+        n_fixed = sum(1 for c in chunks if c.part == "fixed")
+        if n_fixed and len(parts) > n_fixed:
+            # a section always starts on a new page: the back of the
+            # previous section's last sheet when its front is where it ends
+            parts.insert(n_fixed, SECTION_BREAK)
+        return '#import "/template/bridge.typ": *\n\n' + "\n".join(parts)
+
+    def write(sheets):
+        cursor[0] = p0
+        ex_cursor[0] = ex_pdf
+        files = []
+        for k, chunks in enumerate(sheets):
+            f = unit_dir / f"{first + k}.typ"
+            f.write_text(sheet_text(chunks, at_for))
+            files.append(f)
+        return files
+
+    def fits(chunks):
+        f = build / "fill-check.typ"
+        f.write_text(sheet_text(chunks, lambda part, these: "check"))
+        return not overflowing([f], unit_dir.name, build)
+
+    def fill(sheets):
+        """Pull blocks back from the next sheet while the sheet still fits,
+        so no sheet ends early; a heading, instruction or bare label comes
+        back only together with what it introduces."""
+        for k in range(len(sheets) - 1):
+            while sheets[k + 1]:
+                take = 1
+                while take < len(sheets[k + 1]) and (
+                    sheets[k + 1][take - 1].kind in ("heading", "lead") or getattr(sheets[k + 1][take - 1], "sticky", False)
+                ):
+                    take += 1
+                cand = sheets[k] + sheets[k + 1][:take]
+                ok = fits(cand)
+                if os.environ.get("BRIDGE_DEBUG"):
+                    print(f"fill: sheet {k} + {take} ({[c.kind for c in sheets[k + 1][:take]]}) -> {ok}", file=sys.stderr)
+                if not ok:
+                    # As in a printed book, a paragraph may continue on the
+                    # next sheet: pull back as many whole sentences as fit.
+                    last = sheets[k + 1][take - 1]
+                    parts = sentences(last.typ) if last.kind == "block" else []
+                    best = 0
+                    lo, hi = 1, len(parts) - 1
+                    while lo <= hi:
+                        mid = (lo + hi) // 2
+                        head = Chunk("block", " ".join(parts[:mid]), "", last.sub)
+                        head.part = last.part
+                        if fits(sheets[k] + sheets[k + 1][: take - 1] + [head]):
+                            best, lo = mid, mid + 1
+                        else:
+                            hi = mid - 1
+                    if best:
+                        head = Chunk("block", " ".join(parts[:best]), last.text, last.sub)
+                        tail = Chunk("block", " ".join(parts[best:]), "", last.sub)
+                        head.part = tail.part = last.part
+                        sheets[k] = sheets[k] + sheets[k + 1][: take - 1] + [head]
+                        sheets[k + 1][:take] = [tail]
+                    break
+                sheets[k] = cand
+                del sheets[k + 1][:take]
+        return [s for s in sheets if s]
+
+    for f in unit_dir.glob("*.typ"):
+        m = re.fullmatch(r"(\d+)\.typ", f.name)
+        if m and int(m.group(1)) >= first:
+            fail(f"{f} already exists; choose a first sheet after the unit's last sheet")
+
+    # A section starts on the back of the previous section's last sheet if
+    # that sheet isn't printed yet and its front is where the previous
+    # section ends: the sheet is rewritten with its content kept as is.
+    prev = unit_dir / f"{first - 1}.typ"
+    prev_id = f"{unit_dir.name.split('-')[0]}-{first - 1}"
+    ledger = json.loads((project / "binder.json").read_text()) if (project / "binder.json").exists() else {}
+    if prev.exists() and '#excerpt("openstax-' in prev.read_text() and prev_id not in ledger:
+        body = prev.read_text().split("\n", 1)[1]
+        fixed = Chunk("fixed", body, "", None)
+        fixed.part = "fixed"
+        sheets[0].insert(0, fixed)
+        first -= 1
+
+    # 6. move overflow forward until every sheet fits, then pull blocks
+    # back to fill each sheet, then settle again
+    def settle(sheets):
+        for attempt in range(80):
+            files = write(sheets)
+            over = overflowing(files, unit_dir.name, build)
+            if not over:
+                return sheets, files
+            for k in sorted(over, reverse=True):
+                chunks = sheets[k]
+                if len(chunks) == 1:
+                    fail(f"a single chunk does not fit on one sheet ({files[k].name})")
+                moved = chunks.pop()
+                if k + 1 < len(sheets):
+                    sheets[k + 1].insert(0, moved)
+                else:
+                    sheets.append([moved])
+            sheets = fix_headings(sheets)
+            for f in files:
+                f.unlink()
+        fail("could not make every sheet fit")
+
+    sheets, files = settle(sheets)
+    for f in files:
+        f.unlink()
+    sheets = fix_headings(fill(sheets))
+    sheets, files = settle(sheets)
+
+    # 7. nothing left out: every example, Try It and section exercise of the
+    # source is on the sheets
+    mine = f"url: {typ_str(web)}"  # this section's excerpts, not the previous one's
+    written = "\n".join(x for f in files for x in f.read_text().split("#excerpt(") if mine in x)
+    def count(pred):
+        return sum(1 for e in page.iter() if pred(e))
+    eos = next((e for e in page.iter() if "os-section-exercises-container" in cls(e)), None)
+    want = {
+        "examples": count(lambda e: e.attrib.get("data-type") == "example"),
+        "Try Its": count(lambda e: e.attrib.get("data-type") == "note" and "try" in e.attrib.get("class", "").split()),
+        "exercises": sum(1 for e in eos.iter() if e.attrib.get("data-type") == "exercise") if eos is not None else 0,
+    }
+    got = {
+        "examples": len(set(re.findall(r"#env\(\[(Example \d+)", written))),
+        "Try Its": len(set(re.findall(r'at: "(Try It #\d+)"', written))),
+        "exercises": len(set(re.findall(r'at: "Exercise (\d+)"', written))),
+    }
+    short = [f"{k}: {got[k]} of {want[k]}" for k in want if got[k] != want[k]]
+    if short:
+        fail("content missing from the sheets: " + "; ".join(short))
+
+    start = first + (1 if all(c.part == "fixed" for c in sheets[0]) else 0)
+    print(f"{sec_title}: wrote sheets {start}–{first + len(files) - 1}")
+    print(f"exercises without an answer in the book (kept): {omitted}")
+    for w in conv.warnings:
+        print("pandoc:", w)
+
+
+def overflowing(files, slug, build):
+    """Indices of sheets that run past their back page."""
+    lines = ['#import "/template/bridge.typ": *', "#show: binder"]
+    for k, f in enumerate(files):
+        lines.append(f'#sheet("check-{k}", "{slug}", "check", include "/{f.relative_to(ROOT).as_posix()}")')
+    drv = build / "import-check.typ"
+    drv.write_text("\n".join(lines) + "\n")
+    q = ("(starts: query(<bridge-sheet>).map(m => m.location().page()),"
+         " ends: query(<bridge-sheet-end>).map(m => m.location().page()))")
+    r = run("typst", "eval", q, "--in", str(drv), "--root", str(ROOT))
+    if r.returncode != 0:
+        fail(f"checking sheets failed:\n{r.stderr}")
+    d = json.loads(r.stdout)
+    return [k for k, (a, b) in enumerate(zip(d["starts"], d["ends"])) if b - a > 1]
+
+
+main()

@@ -1,0 +1,42 @@
+topic = "Matrices as linear maps"
+checked = "2026-12-03"
+
+[[item]]
+title = "Linear transformations and matrices | Chapter 3, Essence of linear algebra"
+creator = "3Blue1Brown (Grant Sanderson)"
+kind = "video"
+length = "11 min"
+url = "https://www.youtube.com/watch?v=kYB8IZa5AuE"
+why = "Matrix as a record of where basis vectors land; matrix-vector product as transformation"
+
+[[item]]
+title = "1. The Geometry of Linear Equations"
+creator = "MIT OpenCourseWare (Gilbert Strang)"
+kind = "lecture"
+length = "40 min"
+url = "https://www.youtube.com/watch?v=J7DzL2_Na80"
+why = "MIT 18.06 Lecture 1: row and column pictures; Ax as a combination of columns"
+
+[[item]]
+title = "Matrix multiplication as composition | Chapter 4, Essence of linear algebra"
+creator = "3Blue1Brown (Grant Sanderson)"
+kind = "video"
+length = "10 min"
+url = "https://www.youtube.com/watch?v=XkY2DOUCWMU"
+why = "Matrix multiplication as composition: one transformation applied after another"
+
+[[item]]
+title = "Chapter 9: Linear Mappings (Immersive Linear Algebra)"
+creator = "Immersive Linear Algebra (J. Ström, K. Åström, T. Akenine-Möller)"
+kind = "interactive"
+length = ""
+url = "https://immersivemath.com/ila/ch09_linear_mappings/ch09.html"
+why = "Chapter 9: adjustable linear map with its matrix and effect on shapes shown together"
+
+[[item]]
+title = "30. Linear Transformations and Their Matrices"
+creator = "MIT OpenCourseWare (Gilbert Strang)"
+kind = "lecture"
+length = "49 min"
+url = "https://www.youtube.com/watch?v=Ts3o2I8_Mxc"
+why = "MIT 18.06 Lecture 30: coordinate-free linear maps; a chosen basis produces the matrix"
